@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4EFE4">
+<title>할 일</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#F4EFE4;          /* 미색 배경 */
+    --panel:#FAF6EE;       /* 카드 배경 */
+    --line:#E4DCCB;
+    --soft:#F1EBDD;
+    --text:#4A453D;
+    --muted:#9A9282;
+    --accent:#8A9A7B;      /* 차분한 세이지 */
+    --star:#C9A24A;        /* 중요 */
+    --warn:#B9775E;        /* 기한 지남 */
+    --soon:#B08D4F;
+    --red:#B7655A;         /* 일요일·공휴일 */
+    --blue:#7488A0;        /* 토요일 */
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+    font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  }
+  button,input{font:inherit;color:inherit}
+  [hidden]{display:none !important}
+  .wrap{max-width:1400px;margin:0 auto;padding:22px 28px 40px;display:flex;flex-direction:column;gap:18px}
+
+  /* 상단 바 */
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+  .seg button{border:none;background:none;border-radius:9px;padding:7px 20px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:var(--text);color:var(--panel)}
+  .calnav{display:flex;align-items:center;gap:6px;margin:0 auto}
+  .calnav .title{font-size:19px;font-weight:600;min-width:130px;text-align:center}
+  .calnav button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-width:38px;height:38px;padding:0 12px;cursor:pointer;color:var(--muted)}
+  .newbtn{margin-left:auto;border:none;background:var(--accent);color:#fff;border-radius:12px;padding:9px 20px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .newbtn svg{width:18px;height:18px}
+  .fab{display:none}
+
+  /* 목록 */
+  .cols{display:grid;grid-template-columns:1.3fr 1fr 0.9fr;gap:20px;align-items:start}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 0 8px}
+  .col h2{font-size:15px;font-weight:600;color:var(--muted);margin:0;padding:12px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;letter-spacing:.02em}
+  .col h2 .n{font-weight:400}
+  .linkbtn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-top:1px solid var(--line)}
+  li:first-child{border-top:none}
+  .empty{color:var(--muted);padding:18px;font-size:15px;text-align:center}
+
+  .chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #C8BFAD;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+  .chk svg{width:14px;height:14px;opacity:0}
+  li.done .chk{background:var(--accent);border-color:var(--accent)}
+  li.done .chk svg{opacity:1}
+  .body{flex:1;min-width:0;cursor:pointer;border-radius:8px;padding:2px 4px}
+  .body:hover{background:var(--soft)}
+  .txt{word-break:keep-all;overflow-wrap:anywhere}
+  li.pri .txt{font-weight:600}
+  li.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-color:#C8BFAD}
+  .sub{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:1px}
+  .sub:empty{display:none}
+  .sub .soon{color:var(--soon)}
+  .sub .over{color:var(--warn)}
+  .ico{flex:none;border:none;background:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:#CFC6B4;padding:0}
+  .ico:hover{background:var(--soft)}
+  .ico svg{width:20px;height:20px}
+  .ico.on{color:var(--star)}
+
+  /* 달력 */
+  .cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .cal .dow,.cal .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .cal .dow div{padding:10px 10px 8px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .cal .dow div:first-child{color:var(--red)}
+  .cal .dow div:last-child{color:var(--blue)}
+  .cell{min-height:104px;border-right:1px solid var(--line);border-top:1px solid var(--line);padding:6px 7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .cell:nth-child(7n){border-right:none}
+  .cell:nth-child(-n+7){border-top:none}
+  .cell.out{background:#F1EBDF}
+  .cell.out>*{opacity:.45}
+  .cell.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+  .dnum{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
+  .dnum b{font-weight:600;min-width:24px;height:24px;display:inline-grid;place-items:center;border-radius:50%}
+  .cell.sat .dnum b{color:var(--blue)}
+  .cell.sun .dnum b,.cell.hol .dnum b{color:var(--red)}
+  .cell.today .dnum b{background:var(--text);color:var(--panel)}
+  .hname{font-size:12px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev{font-size:12.5px;line-height:1.3;padding:3px 7px;border-radius:6px;background:#ECE5D6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev.pri{background:#EFE1BE}
+  .ev.long{background:#E1E6D9}
+  .ev.done{background:transparent;color:var(--muted);text-decoration:line-through}
+  .more{font-size:12px;color:var(--muted);padding-left:4px}
+  .daydetail{margin-top:14px}
+  .daydetail h2 .hn{color:var(--red);font-weight:400;margin-left:6px}
+
+  footer{display:flex;justify-content:flex-end;gap:14px;font-size:13px}
+
+  /* 만들기 / 수정 창 */
+  dialog{border:none;border-radius:20px;padding:0;background:var(--panel);color:var(--text);width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(60,50,30,.18)}
+  dialog::backdrop{background:rgba(74,69,61,.28)}
+  .dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:18px}
+  .dlg h3{margin:0;font-size:18px;font-weight:600}
+  .dlg .title{border:none;border-bottom:1.5px solid var(--line);background:transparent;outline:none;font-size:19px;padding:6px 2px 10px;width:100%}
+  .dlg .title:focus{border-bottom-color:var(--accent)}
+  .dlg .title::placeholder{color:#BDB4A3}
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field>label{font-size:13px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{position:relative;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 15px;cursor:pointer;color:var(--muted);white-space:nowrap}
+  .chip.on{background:var(--text);border-color:var(--text);color:var(--panel)}
+  .chip.star.on{background:var(--star);border-color:var(--star)}
+  .chip.long.on{background:var(--accent);border-color:var(--accent)}
+  .chip input[type=date]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  .mailf{display:flex;gap:8px;flex-wrap:wrap}
+  .mailf input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 11px;outline:none;min-width:0}
+  .mailf input[type=text]{flex:1 1 180px}
+  .mailf input:focus{border-color:var(--accent)}
+  .actions{display:flex;align-items:center;gap:8px;margin-top:4px}
+  .actions .sp{flex:1}
+  .btn{border:none;border-radius:12px;padding:9px 18px;cursor:pointer;background:var(--soft);color:var(--text)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.danger{background:none;color:var(--warn);padding:9px 6px}
+
+  @media (max-width:980px){
+    .cols{grid-template-columns:1fr 1fr}
+    .col.donecol{grid-column:1 / -1}
+  }
+  @media (max-width:640px){
+    body{font-size:16px}
+    .wrap{padding:12px 12px 96px;gap:14px}
+    .cols{grid-template-columns:1fr}
+    .newbtn{display:none}
+    .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;border:none;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(60,50,30,.22);cursor:pointer;z-index:5}
+    .fab svg{width:26px;height:26px}
+    .calnav{margin:0 0 0 auto}
+    .calnav .title{min-width:96px;font-size:17px}
+    .calnav button{min-width:34px;padding:0 9px}
+    li{padding:10px 6px 10px 12px;gap:10px}
+    /* 달력: 칸 안에는 색 막대만, 자세한 내용은 아래 목록에서 */
+    .cell{min-height:58px;padding:4px 3px 5px;gap:2px}
+    .dnum{font-size:13px}
+    .dnum b{min-width:22px;height:22px}
+    .hname{display:none}
+    .ev{font-size:0;height:5px;padding:0;border-radius:3px;background:#CDBF9F}
+    .ev.pri{background:var(--star)}
+    .ev.long{background:var(--accent)}
+    .ev.done{background:#DDD5C4}
+    .more{font-size:10px;padding-left:1px}
+    /* 창은 화면 아래에서 올라오는 시트로 */
+    dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0}
+    .dlg{padding:20px 18px 22px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="seg"><button data-view="list">목록</button><button data-view="cal">달력</button></div>
+    <div class="calnav" id="calNav">
+      <button id="calPrev" title="이전 달">‹</button>
+      <span class="title" id="calTitle"></span>
+      <button id="calNext" title="다음 달">›</button>
+      <button id="calToday">오늘</button>
+    </div>
+    <button class="newbtn" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>만들기</button>
+  </div>
+
+  <div class="cols" id="listView">
+    <section class="col"><h2>할 일 <span class="n" id="nTodo"></span></h2><ul id="listTodo"></ul></section>
+    <section class="col"><h2>장기 과제 <span class="n" id="nLong"></span></h2><ul id="listLong"></ul></section>
+    <section class="col donecol"><h2><span>완료 <span class="n" id="nDone"></span></span><button class="linkbtn" id="clearDone">비우기</button></h2><ul id="listDone"></ul></section>
+  </div>
+
+  <div id="calView">
+    <div class="cal">
+      <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div class="grid" id="calGrid"></div>
+    </div>
+    <section class="col daydetail"><h2><span id="dayTitle"></span><button class="linkbtn" id="dayAdd">이 날 할 일 만들기</button></h2><ul id="dayList"></ul></section>
+  </div>
+
+  <footer>
+    <button class="linkbtn" id="exportBtn">백업 저장</button>
+    <button class="linkbtn" id="importBtn">백업 불러오기</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+  </footer>
+</div>
+
+<button class="fab" id="fab" title="만들기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<dialog id="dlg">
+  <form class="dlg" id="dlgForm" autocomplete="off">
+    <h3 id="dlgHead">할 일 만들기</h3>
+    <input class="title" id="fText" placeholder="무엇을 할까요?" enterkeyhint="done">
+    <div class="field">
+      <label>기한</label>
+      <div class="chips" id="dueChips">
+        <button type="button" class="chip" data-due="">없음</button>
+        <button type="button" class="chip" data-due="today">오늘</button>
+        <button type="button" class="chip" data-due="tomorrow">내일</button>
+        <button type="button" class="chip" data-due="week">이번 주</button>
+        <span class="chip" id="customChip"><span id="customLabel">날짜 선택</span><input type="date" id="customDate"></span>
+      </div>
+    </div>
+    <div class="field">
+      <label>구분</label>
+      <div class="chips">
+        <button type="button" class="chip star" id="fStar">★ 중요</button>
+        <button type="button" class="chip long" id="fLong">장기 과제</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>관련 메일 (선택)</label>
+      <div class="mailf">
+        <input type="text" id="fFrom" placeholder="보낸 사람">
+        <input type="date" id="fMailDate">
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="fDelete">삭제</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="fCancel">취소</button>
+      <button type="submit" class="btn primary" id="fSubmit">만들기</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const KEY = 'todo-dex-v1';
+  const $ = id => document.getElementById(id);
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+
+  // ---------- 날짜 도우미 ----------
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+  const presetDate = key => {
+    const d = today0();
+    if (key === 'tomorrow') d.setDate(d.getDate() + 1);
+    if (key === 'week') d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); // 이번 주 일요일
+    return ymd(d);
+  };
+  const daysLeft = s => Math.round((new Date(s + 'T00:00:00') - today0()) / 86400000);
+  const dueLabel = s => {
+    const n = daysLeft(s);
+    if (n < 0) return `${-n}일 지남`;
+    if (n === 0) return '오늘';
+    if (n === 1) return '내일';
+    if (n <= 14) return `D-${n}`;
+    const d = new Date(s + 'T00:00:00');
+    return `${d.getMonth()+1}/${d.getDate()}`;
+  };
+  const dueClass = s => { const n = daysLeft(s); return n < 0 ? 'over' : n <= 1 ? 'soon' : ''; };
+  const mailText = m => {
+    if (!m || (!m.from && !m.date)) return '';
+    let d = '';
+    if (m.date) {
+      const x = new Date(m.date + 'T00:00:00');
+      d = (x.getFullYear() !== new Date().getFullYear() ? x.getFullYear() + '년 ' : '') + `${x.getMonth()+1}월 ${x.getDate()}일`;
+    }
+    return '✉ ' + [m.from, d].filter(Boolean).join(' · ');
+  };
+
+  // ---------- 만들기 / 수정 창 ----------
+  const dlg = $('dlg');
+  const st = { editing: null, due: null, star: false, long: false };
+  const dueChips = [...document.querySelectorAll('[data-due]')];
+  function syncDlg() {
+    const preset = dueChips.find(c => (c.dataset.due ? presetDate(c.dataset.due) : null) === st.due);
+    dueChips.forEach(c => c.classList.toggle('on', c === preset));
+    const custom = !!st.due && !preset;
+    $('customChip').classList.toggle('on', custom);
+    $('customLabel').textContent = custom ? (() => { const d = new Date(st.due + 'T00:00:00'); return `${d.getMonth()+1}월 ${d.getDate()}일`; })() : '날짜 선택';
+    $('fStar').classList.toggle('on', st.star);
+    $('fLong').classList.toggle('on', st.long);
+  }
+  dueChips.forEach(c => c.onclick = () => { st.due = c.dataset.due ? presetDate(c.dataset.due) : null; syncDlg(); });
+  $('customDate').onchange = e => { st.due = e.target.value || null; syncDlg(); };
+  $('fStar').onclick = () => { st.star = !st.star; syncDlg(); };
+  $('fLong').onclick = () => { st.long = !st.long; syncDlg(); };
+
+  function openDlg(it, preset = {}) {
+    st.editing = it || null;
+    const src = it || preset;
+    st.due = src.due || null; st.star = !!src.star; st.long = !!src.long;
+    $('fText').value = it ? it.text : '';
+    $('fFrom').value = it?.mail?.from || '';
+    $('fMailDate').value = it?.mail?.date || '';
+    $('customDate').value = st.due || '';
+    $('dlgHead').textContent = it ? '할 일 수정' : '할 일 만들기';
+    $('fSubmit').textContent = it ? '저장' : '만들기';
+    $('fDelete').hidden = !it;
+    syncDlg();
+    dlg.showModal();
+    if (!it) $('fText').focus(); else $('fText').blur();
+  }
+  const closeDlg = () => dlg.close();
+  $('fCancel').onclick = closeDlg;
+  dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); }); // 바깥 누르면 닫기
+  $('fMailDate').onfocus = () => { if (!$('fMailDate').value && $('fFrom').value.trim()) $('fMailDate').value = ymd(new Date()); };
+  $('fDelete').onclick = () => {
+    if (st.editing && confirm('이 할 일을 삭제할까요?')) { items = items.filter(x => x !== st.editing); commit(); closeDlg(); }
+  };
+  $('dlgForm').onsubmit = e => {
+    e.preventDefault();
+    const text = $('fText').value.trim();
+    if (!text) { $('fText').focus(); return; }
+    const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
+    const data = { text, due: st.due, star: st.star, long: st.long, mail: from || md ? { from, date: md } : null };
+    if (st.editing) Object.assign(st.editing, data);
+    else items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), done: false, created: Date.now(), doneAt: null, ...data });
+    commit(); closeDlg();
+  };
+  // 달력 화면에서는 선택한 날짜를 기한으로 미리 넣어 둠
+  $('newBtn').onclick = $('fab').onclick = () => openDlg(null, view === 'cal' ? { due: selDay } : {});
+
+  // ---------- 목록 ----------
+  const ICON = {
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    star: on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`,
+  };
+  const byPriority = (a, b) =>
+    (b.star - a.star) ||
+    ((a.due ? 0 : 1) - (b.due ? 0 : 1)) ||
+    (a.due && b.due ? a.due.localeCompare(b.due) : 0) ||
+    (a.created - b.created);
+
+  function row(it) {
+    const li = document.createElement('li');
+    li.className = (it.done ? 'done ' : '') + (it.star && !it.done ? 'pri' : '');
+    li.innerHTML = `
+      <button class="chk" title="완료">${ICON.check}</button>
+      <div class="body" title="눌러서 수정"><div class="txt"></div><div class="sub"></div></div>
+      ${it.done ? '' : `<button class="ico ${it.star ? 'on' : ''}" title="중요">${ICON.star(it.star)}</button>`}`;
+    li.querySelector('.txt').textContent = it.text;
+    const sub = li.querySelector('.sub');
+    if (it.due && !it.done) {
+      const s = document.createElement('span'); s.className = dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
+    }
+    if (it.mail) { const m = document.createElement('span'); m.textContent = mailText(it.mail); sub.append(m); }
+    li.querySelector('.chk').onclick = () => { it.done = !it.done; it.doneAt = it.done ? Date.now() : null; commit(); };
+    li.querySelector('.body').onclick = () => openDlg(it);
+    const star = li.querySelector('.ico'); if (star) star.onclick = () => { it.star = !it.star; commit(); };
+    return li;
+  }
+
+  function fill(ul, list, emptyMsg) {
+    ul.replaceChildren(...(list.length ? list.map(row) : [Object.assign(document.createElement('div'), { className: 'empty', textContent: emptyMsg })]));
+  }
+  function render() {
+    const todo = items.filter(i => !i.done && !i.long).sort(byPriority);
+    const long = items.filter(i => !i.done && i.long).sort(byPriority);
+    const done = items.filter(i => i.done).sort((a, b) => b.doneAt - a.doneAt);
+    fill($('listTodo'), todo, '할 일이 없어요');
+    fill($('listLong'), long, '장기 과제가 없어요');
+    fill($('listDone'), done, '아직 완료한 일이 없어요');
+    $('nTodo').textContent = todo.length || '';
+    $('nLong').textContent = long.length || '';
+    $('nDone').textContent = done.length || '';
+    $('clearDone').style.visibility = done.length ? 'visible' : 'hidden';
+    renderCal();
+  }
+  function commit() { save(); render(); }
+
+  // ---------- 공휴일 (한국, 관공서의 공휴일에 관한 규정 기준) ----------
+  // 음력 공휴일: [설날, 부처님오신날, 추석] (양력 날짜)
+  const LUNAR = {
+    2025: ['01-29', '05-05', '10-06'], 2026: ['02-17', '05-24', '09-25'],
+    2027: ['02-07', '05-13', '09-15'], 2028: ['01-26', '05-02', '10-03'],
+    2029: ['02-13', '05-20', '09-22'], 2030: ['02-03', '05-09', '09-12'],
+  };
+  // 선거일 등 그 해에만 있는 공휴일
+  const EXTRA = { 2025: [['01-27', '임시공휴일'], ['06-03', '대통령선거']], 2026: [['06-03', '지방선거']], 2028: [['04-12', '국회의원선거']] };
+  const holCache = {};
+  const shiftDay = (s, n) => { const x = new Date(s + 'T00:00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+  const dowOf = s => new Date(s + 'T00:00:00').getDay();
+  function holidays(y) {
+    if (holCache[y]) return holCache[y];
+    const base = {}, rules = [];
+    const add = (s, n) => (base[s] = base[s] || []).push(n);
+    const D = md => `${y}-${md}`;
+    add(D('01-01'), '신정');
+    add(D('06-06'), '현충일');
+    const fixed = [['03-01', '삼일절'], ['05-05', '어린이날'], ['08-15', '광복절'], ['10-03', '개천절'], ['10-09', '한글날'], ['12-25', '성탄절']];
+    if (y >= 2026) fixed.push(['05-01', '노동절'], ['07-17', '제헌절']);
+    fixed.forEach(([md, n]) => { add(D(md), n); rules.push({ dates: [D(md)], name: n, sat: true }); });
+    const L = LUNAR[y];
+    if (L) {
+      [[L[0], '설날'], [L[2], '추석']].forEach(([md, n]) => {
+        const ds = [-1, 0, 1].map(i => shiftDay(D(md), i));
+        ds.forEach(s => add(s, n)); rules.push({ dates: ds, name: n, sat: false });
+      });
+      add(D(L[1]), '부처님오신날'); rules.push({ dates: [D(L[1])], name: '부처님오신날', sat: true });
+    }
+    (EXTRA[y] || []).forEach(([md, n]) => add(D(md), n));
+
+    // 대체공휴일: 설·추석은 일요일/다른 공휴일과 겹칠 때, 나머지는 토·일요일/다른 공휴일과 겹칠 때
+    const handled = new Set(), subs = {};
+    rules.sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
+    rules.forEach(r => {
+      const hit = r.dates.filter(s => !handled.has(s) &&
+        (dowOf(s) === 0 || (r.sat && dowOf(s) === 6) || base[s].length > 1));
+      if (!hit.length) return;
+      r.dates.forEach(s => handled.add(s));
+      let s = r.dates[r.dates.length - 1];
+      do { s = shiftDay(s, 1); } while (dowOf(s) === 0 || dowOf(s) === 6 || base[s] || subs[s]);
+      subs[s] = '대체공휴일';
+    });
+    const out = {};
+    Object.entries(base).forEach(([s, ns]) => out[s] = [...new Set(ns)].join('·'));
+    Object.entries(subs).forEach(([s, n]) => out[s] = out[s] ? out[s] + '·' + n : n);
+    return holCache[y] = out;
+  }
+  const holidayOf = s => holidays(+s.slice(0, 4))[s] || '';
+
+  // ---------- 달력 ----------
+  let view = 'list';
+  try { view = localStorage.getItem(KEY + '-view') || 'list'; } catch (e) {}
+  const now = new Date();
+  let calY = now.getFullYear(), calM = now.getMonth();
+  let selDay = ymd(now);
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function setView(v) {
+    view = v;
+    try { localStorage.setItem(KEY + '-view', v); } catch (e) {}
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $('listView').hidden = v !== 'list';
+    $('calView').hidden = v !== 'cal';
+    $('calNav').hidden = v !== 'cal';
+    renderCal();
+  }
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setView(b.dataset.view));
+  const moveMonth = n => { const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); };
+  $('calPrev').onclick = () => moveMonth(-1);
+  $('calNext').onclick = () => moveMonth(1);
+  $('calToday').onclick = () => { const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); selDay = ymd(d); renderCal(); };
+  $('dayAdd').onclick = () => openDlg(null, { due: selDay });
+
+  function renderCal() {
+    if (view !== 'cal') return;
+    $('calTitle').textContent = `${calY}년 ${calM + 1}월`;
+    const first = new Date(calY, calM, 1);
+    const start = new Date(calY, calM, 1 - first.getDay());
+    const daysIn = new Date(calY, calM + 1, 0).getDate();
+    const weeks = Math.ceil((first.getDay() + daysIn) / 7);
+    const todayS = ymd(new Date());
+    const byDate = {};
+    items.filter(i => i.due).forEach(i => (byDate[i.due] = byDate[i.due] || []).push(i));
+    const cells = [];
+    for (let k = 0; k < weeks * 7; k++) {
+      const d = new Date(start); d.setDate(start.getDate() + k);
+      const s = ymd(d), hol = holidayOf(s);
+      const c = document.createElement('div');
+      c.className = 'cell' + (d.getMonth() !== calM ? ' out' : '') + (s === todayS ? ' today' : '') +
+        (d.getDay() === 0 ? ' sun' : d.getDay() === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (selDay === s ? ' sel' : '');
+      const head = document.createElement('div'); head.className = 'dnum';
+      head.innerHTML = `<b>${d.getDate()}</b>`;
+      if (hol) { const h = document.createElement('span'); h.className = 'hname'; h.textContent = hol; head.append(h); }
+      c.append(head);
+      const list = (byDate[s] || []).sort((a, b) => (a.done - b.done) || byPriority(a, b));
+      const MAX = 3;
+      list.slice(0, MAX).forEach(it => {
+        const e = document.createElement('div');
+        e.className = 'ev' + (it.done ? ' done' : it.star ? ' pri' : it.long ? ' long' : '');
+        e.textContent = (it.star && !it.done ? '★ ' : '') + it.text;
+        e.title = it.text;
+        c.append(e);
+      });
+      if (list.length > MAX) {
+        const m = document.createElement('div'); m.className = 'more'; m.textContent = `+${list.length - MAX}개 더`;
+        c.append(m);
+      }
+      c.onclick = () => { selDay = s; renderCal(); };
+      cells.push(c);
+    }
+    $('calGrid').replaceChildren(...cells);
+
+    // 선택한 날의 할 일
+    const sd = new Date(selDay + 'T00:00:00'), sh = holidayOf(selDay);
+    $('dayTitle').textContent = `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})`;
+    if (sh) { const h = document.createElement('span'); h.className = 'hn'; h.textContent = sh; $('dayTitle').append(h); }
+    const dayItems = (byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b));
+    fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요');
+  }
+
+  $('clearDone').onclick = () => {
+    if (confirm('완료한 항목을 모두 삭제할까요?')) { items = items.filter(i => !i.done); commit(); }
+  };
+
+  // ---------- 백업 ----------
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `todo-backup-${ymd(new Date())}.json` });
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data)) throw 0;
+      if (confirm(`${data.length}개 항목으로 현재 목록을 바꿀까요?`)) { items = data; commit(); }
+    } catch (_) { alert('백업 파일을 읽을 수 없어요.'); }
+    e.target.value = '';
+  };
+
+  // 자정이 지나면 D-day 표시 갱신
+  setInterval(render, 60 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  setView(view === 'cal' ? 'cal' : 'list');
+  render();
+
+  // 앱으로 설치·오프라인 사용 (웹 주소로 열었을 때만 작동)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

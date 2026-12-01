@@ -1,0 +1,8 @@
+# macOS
+.DS_Store
+
+# 로컬 개발 설정
+.claude/
+
+# 백업 파일 (개인 할 일 내용)
+todo-backup-*.json
