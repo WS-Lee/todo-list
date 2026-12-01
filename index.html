@@ -103,7 +103,8 @@
   .daydetail{margin-top:14px}
   .daydetail h2 .hn{color:var(--red);font-weight:400;margin-left:6px}
 
-  footer{display:flex;justify-content:flex-end;gap:14px}
+  footer{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+  footer .ver{font-size:11px;color:#C3BAA8;margin-right:auto}
 
   /* 만들기 / 수정 창 */
   dialog{border:none;border-radius:18px;padding:0;background:var(--panel);color:var(--text);width:min(460px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(60,50,30,.18)}
@@ -190,6 +191,7 @@
   </div>
 
   <footer>
+    <span class="ver">v3</span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -527,7 +529,16 @@
 
   // 앱으로 설치·오프라인 사용 (웹 주소로 열었을 때만 작동)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      // 앱을 다시 볼 때마다 새 버전이 있는지 확인
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // 새 버전이 설치되면 한 번 자동으로 새로고침
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
   }
 })();
 </script>
