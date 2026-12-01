@@ -342,7 +342,9 @@
     .mnav .plus{flex:none;width:46px;height:46px;border-radius:50%;border:none;background:var(--text);color:#F6F2E8;display:grid;place-items:center;box-shadow:0 8px 18px -6px rgba(59,55,47,.6)}
     .mnav .plus:active{transform:scale(.94)}
     .mnav .plus svg{width:20px;height:20px}
-    .memo{min-height:50vh}
+    .memo{min-height:150px;padding:12px 14px;line-height:1.6}
+    .quick,.mnav [data-view="memo"]{display:none !important}
+    #listView:not([hidden])+.splitter+.right{margin-top:14px}
   }
   /* 폰: 머리말과 목록의 각 항목을 한 줄로 */
   @media (max-width:640px){
@@ -416,7 +418,7 @@
   </div>
 
   <footer>
-    <span class="ver">v8</span>
+    <span class="ver">v9</span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -721,14 +723,16 @@
     applyView();
   }
   function applyView() {
-    const e = eff(), w = wide.matches;
+    const w = wide.matches;
+    if (!w && mview === 'memo') mview = 'list';   // 폰에서는 메모가 목록 화면 아래에 함께 있음
+    const e = eff();
     document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === e));
     $('main').classList.toggle('split', w && e !== 'list');
     $('listView').hidden = !w && e !== 'list';
-    $('rightPane').hidden = e === 'list';
+    $('rightPane').hidden = w && e === 'list';
     $('splitter').hidden = !w || e === 'list';
     $('calView').hidden = e !== 'cal';
-    $('memoView').hidden = e !== 'memo';
+    $('memoView').hidden = w ? e !== 'memo' : e !== 'list';
     renderCal();
   }
   wide.addEventListener('change', applyView);
