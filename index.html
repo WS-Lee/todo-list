@@ -344,6 +344,29 @@
     .mnav .plus svg{width:20px;height:20px}
     .memo{min-height:50vh}
   }
+  /* 폰: 머리말과 목록의 각 항목을 한 줄로 */
+  @media (max-width:640px){
+    .wrap{gap:12px;padding-top:14px}
+    .hero>div{display:flex;align-items:baseline;gap:8px;min-width:0;width:100%}
+    .hero .date{font-size:19px;margin-top:0;order:-1;flex:none}
+    .hero .day{flex:none}
+    .hero .sub{margin:0 0 0 auto;flex:none}
+    .quick{margin:-2px 0 0}
+    .cols{gap:14px;grid-template-columns:minmax(0,1fr)}
+    .sec,.main,#listView{min-width:0}
+    .sec h2{padding-bottom:5px;min-height:22px}
+    li{padding:5px 2px 5px 12px;gap:8px}
+    li+li::before{left:39px;right:12px}
+    li.pri::after{top:8px;bottom:8px}
+    .body{display:flex;align-items:center;gap:8px}
+    .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{flex:0 1 auto;min-width:0;max-width:42%;margin-top:0;flex-wrap:nowrap;gap:6px}
+    .sub>span{white-space:nowrap}
+    .sub>span:not(.pill){overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .pill{flex:none}
+    .ico{width:30px;height:30px}
+    .empty{padding:12px 14px}
+  }
 </style>
 </head>
 <body>
@@ -393,7 +416,7 @@
   </div>
 
   <footer>
-    <span class="ver">v7</span>
+    <span class="ver">v8</span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
