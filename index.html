@@ -208,6 +208,51 @@
     .chip{padding:8px 15px}
     .btn{padding:11px 22px}
   }
+
+  /* 폰: 글씨와 버튼을 한 단계 작게 */
+  @media (max-width:640px){
+    body{font-size:13.5px}
+    .wrap{padding:18px 14px 104px;gap:18px}
+    .hero .day{font-size:10.5px}
+    .hero .date{font-size:23px}
+    .hero .sub{font-size:11.5px;margin-top:4px}
+    .cols,.calwrap{gap:18px}
+    .sec h2{font-size:11px;padding:0 6px 7px;min-height:24px}
+    .card{border-radius:15px}
+    li{padding:10px 4px 10px 14px;gap:10px}
+    li+li::before{left:43px;right:14px}
+    li.pri::after{top:11px;bottom:11px;width:2.5px}
+    .chk{width:19px;height:19px}
+    .chk svg{width:10px;height:10px}
+    .sub{font-size:11px;margin-top:3px}
+    .pill{font-size:10px;padding:1px 7px}
+    .ico{width:32px;height:32px}
+    .ico svg{width:15px;height:15px}
+    .empty{padding:18px 14px;font-size:12px}
+    .linkbtn{font-size:11px}
+    .tabbar{width:min(250px,calc(100vw - 72px));padding:5px;bottom:calc(14px + env(safe-area-inset-bottom))}
+    .tabbar [data-view]{font-size:9.5px;padding:4px 0}
+    .tabbar [data-view] svg{width:18px;height:18px}
+    .tabbar .plus{width:42px;height:42px}
+    .tabbar .plus svg{width:19px;height:19px}
+    .calhead{padding:11px 8px 4px 16px}
+    .calhead .title{font-size:16px}
+    .calnav button{min-width:30px;height:30px;font-size:14px}
+    .calnav #calToday{font-size:11px;height:26px;padding:0 11px}
+    .cal .dow div{font-size:10px;padding:4px 0 5px}
+    .cell{min-height:44px}
+    .dnum b{min-width:26px;height:26px;font-size:12.5px}
+    .ev,.ev.pri,.ev.long,.ev.done{width:4px;height:4px}
+    .daydetail h2 .t{font-size:13.5px}
+    .dlg{padding:12px 20px calc(18px + env(safe-area-inset-bottom));gap:16px}
+    .dlg h3{font-size:15px}
+    .dlg .title{font-size:15px;padding-bottom:8px}
+    .field{gap:7px}
+    .field>label{font-size:10px}
+    .chip{padding:6px 12px;font-size:12px}
+    .mailf input{font-size:13px;padding:7px 11px}
+    .btn{padding:8px 18px;font-size:13px}
+  }
 </style>
 </head>
 <body>
@@ -252,7 +297,7 @@
   </div>
 
   <footer>
-    <span class="ver">v4</span>
+    <span class="ver">v5</span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
