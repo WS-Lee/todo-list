@@ -253,6 +253,25 @@
     .mailf input{font-size:13px;padding:7px 11px}
     .btn{padding:8px 18px;font-size:13px}
   }
+
+  /* 나란히 보기: 왼쪽에 목록을 세로로, 오른쪽에 달력 */
+  .main.both{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:26px;align-items:start}
+  .main.both .cols{grid-template-columns:1fr;gap:22px}
+  .main.both .donecol{grid-column:auto}
+  .main.both .calwrap{grid-template-columns:1fr;gap:22px}
+  @media (max-width:1040px){.seg .wide{display:none}}
+
+  /* 다른 앱 바로 열기 */
+  .hero .tools{margin-left:0}
+  .apps{display:flex;gap:6px;margin-left:auto;padding-bottom:6px}
+  .apps a{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px 5px 13px;background:rgba(252,250,245,.6);transition:color .15s,border-color .15s}
+  .apps a:hover{color:var(--text);border-color:var(--faint)}
+  .apps a svg{width:11px;height:11px;opacity:.7}
+  @media (max-width:640px){
+    .apps{padding-bottom:2px}
+    .apps a{font-size:11px;padding:4px 9px 4px 11px}
+    .apps a svg{width:10px;height:10px}
+  }
 </style>
 </head>
 <body>
@@ -263,12 +282,17 @@
       <div class="date" id="heroDate"></div>
       <div class="sub" id="heroSub"></div>
     </div>
+    <nav class="apps" aria-label="다른 앱 열기">
+      <a href="https://claude.ai/new" data-pkg="com.anthropic.claude" target="_blank" rel="noopener">Claude<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16L16 8M9 8h7v7"/></svg></a>
+      <a href="https://chatgpt.com/" data-pkg="com.openai.chatgpt" target="_blank" rel="noopener">GPT<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16L16 8M9 8h7v7"/></svg></a>
+    </nav>
     <div class="tools">
-      <div class="seg"><button data-view="list">목록</button><button data-view="cal">달력</button></div>
+      <div class="seg"><button data-view="both" class="wide">나란히</button><button data-view="list">목록</button><button data-view="cal">달력</button></div>
       <button class="newbtn" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>만들기</button>
     </div>
   </header>
 
+  <div class="main" id="main">
   <div class="cols" id="listView">
     <section class="sec"><h2><span>할 일<span class="n" id="nTodo"></span></span></h2><ul class="card" id="listTodo"></ul></section>
     <section class="sec"><h2><span>장기 과제<span class="n" id="nLong"></span></span></h2><ul class="card" id="listLong"></ul></section>
@@ -295,9 +319,10 @@
       <section class="sec daydetail"><h2><span class="t" id="dayTitle"></span><button class="linkbtn" id="dayAdd">+ 이 날 만들기</button></h2><ul class="card" id="dayList"></ul></section>
     </div>
   </div>
+  </div>
 
   <footer>
-    <span class="ver">v5</span>
+    <span class="ver">v6</span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -547,8 +572,11 @@
   const holidayOf = s => holidays(+s.slice(0, 4))[s] || '';
 
   // ---------- 달력 ----------
-  let view = 'list';
-  try { view = localStorage.getItem(KEY + '-view') || 'list'; } catch (e) {}
+  let view = 'both';   // both(나란히) | list | cal
+  try { view = localStorage.getItem(KEY + '-view2') || 'both'; } catch (e) {}
+  const wide = matchMedia('(min-width:1041px)');
+  // 좁은 화면에서는 나란히 보기 대신 목록
+  const eff = () => (view === 'both' && !wide.matches ? 'list' : view);
   const now = new Date();
   let calY = now.getFullYear(), calM = now.getMonth();
   let selDay = ymd(now);
@@ -556,13 +584,18 @@
 
   function setView(v) {
     view = v;
-    try { localStorage.setItem(KEY + '-view', v); } catch (e) {}
-    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    $('listView').hidden = v !== 'list';
-    $('calView').hidden = v !== 'cal';
-    $('calNav').hidden = v !== 'cal';
+    try { localStorage.setItem(KEY + '-view2', v); } catch (e) {}
+    applyView();
+  }
+  function applyView() {
+    const e = eff();
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === e));
+    $('main').classList.toggle('both', e === 'both');
+    $('listView').hidden = e === 'cal';
+    $('calView').hidden = e === 'list';
     renderCal();
   }
+  wide.addEventListener('change', applyView);
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { setView(b.dataset.view); scrollTo(0, 0); });
   const moveMonth = n => { const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); };
   $('calPrev').onclick = () => moveMonth(-1);
@@ -571,7 +604,7 @@
   $('dayAdd').onclick = () => openDlg(null, { due: selDay });
 
   function renderCal() {
-    if (view !== 'cal') return;
+    if (eff() === 'list') return;
     $('calTitle').textContent = `${calY}년 ${calM + 1}월`;
     const first = new Date(calY, calM, 1);
     const start = new Date(calY, calM, 1 - first.getDay());
@@ -618,6 +651,14 @@
     fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요');
   }
 
+  // 다른 앱 바로 열기: 안드로이드에서는 앱이 깔려 있으면 앱으로, 없으면 웹으로
+  const isAndroid = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android';
+  if (isAndroid) document.querySelectorAll('.apps a[data-pkg]').forEach(a => {
+    const u = new URL(a.href);
+    a.href = `intent://${u.host}${u.pathname}#Intent;scheme=https;package=${a.dataset.pkg};S.browser_fallback_url=${encodeURIComponent(u.href)};end`;
+    a.removeAttribute('target');
+  });
+
   // 완료 목록 접기 (폰에서는 처음에 접혀 있음)
   let doneOpen = innerWidth > 640;
   try { const v = localStorage.getItem(KEY + '-done'); if (v !== null) doneOpen = v === '1'; } catch (e) {}
@@ -650,7 +691,7 @@
   setInterval(render, 60 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
-  setView(view === 'cal' ? 'cal' : 'list');
+  setView(['both', 'list', 'cal'].includes(view) ? view : 'both');
   render();
 
   // 앱으로 설치·오프라인 사용 (웹 주소로 열었을 때만 작동)
