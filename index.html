@@ -9,6 +9,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
     --bg:#F4EFE4;          /* 미색 배경 */
@@ -28,127 +29,127 @@
   html,body{margin:0;min-height:100%}
   body{
     background:var(--bg);color:var(--text);
-    font-family:-apple-system,"Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
-    font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    font-family:"Pretendard Variable","Pretendard",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    font-size:15px;line-height:1.5;letter-spacing:-.01em;font-weight:400;-webkit-font-smoothing:antialiased;
   }
   button,input{font:inherit;color:inherit}
   [hidden]{display:none !important}
-  .wrap{max-width:1400px;margin:0 auto;padding:22px 28px 40px;display:flex;flex-direction:column;gap:18px}
+  .wrap{max-width:1320px;margin:0 auto;padding:20px 28px 40px;display:flex;flex-direction:column;gap:16px}
 
   /* 상단 바 */
   .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
-  .seg button{border:none;background:none;border-radius:9px;padding:7px 20px;cursor:pointer;color:var(--muted)}
+  .seg button{border:none;background:none;border-radius:9px;padding:5px 16px;font-size:14px;cursor:pointer;color:var(--muted)}
   .seg button.on{background:var(--text);color:var(--panel)}
   .calnav{display:flex;align-items:center;gap:6px;margin:0 auto}
-  .calnav .title{font-size:19px;font-weight:600;min-width:130px;text-align:center}
-  .calnav button{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-width:38px;height:38px;padding:0 12px;cursor:pointer;color:var(--muted)}
-  .newbtn{margin-left:auto;border:none;background:var(--accent);color:#fff;border-radius:12px;padding:9px 20px;cursor:pointer;display:flex;align-items:center;gap:6px}
-  .newbtn svg{width:18px;height:18px}
+  .calnav .title{font-size:16px;font-weight:500;min-width:120px;text-align:center}
+  .calnav button{border:1px solid var(--line);background:var(--panel);border-radius:9px;min-width:34px;height:34px;padding:0 10px;font-size:14px;cursor:pointer;color:var(--muted)}
+  .newbtn{margin-left:auto;border:none;background:var(--accent);color:#fff;border-radius:10px;padding:7px 16px 7px 12px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .newbtn svg{width:16px;height:16px}
   .fab{display:none}
 
   /* 목록 */
   .cols{display:grid;grid-template-columns:1.3fr 1fr 0.9fr;gap:20px;align-items:start}
   .col{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 0 8px}
-  .col h2{font-size:15px;font-weight:600;color:var(--muted);margin:0;padding:12px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;letter-spacing:.02em}
+  .col h2{font-size:13px;font-weight:500;color:var(--muted);margin:0;padding:12px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;letter-spacing:.02em}
   .col h2 .n{font-weight:400}
-  .linkbtn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
+  .linkbtn{border:none;background:none;color:var(--muted);cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-top:1px solid var(--line)}
+  li{display:flex;align-items:center;gap:11px;padding:9px 8px 9px 16px;border-top:1px solid var(--line)}
   li:first-child{border-top:none}
-  .empty{color:var(--muted);padding:18px;font-size:15px;text-align:center}
+  .empty{color:var(--muted);padding:16px;font-size:13px;text-align:center}
 
-  .chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #C8BFAD;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
-  .chk svg{width:14px;height:14px;opacity:0}
+  .chk{flex:none;width:21px;height:21px;border-radius:50%;border:1.5px solid #C8BFAD;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+  .chk svg{width:12px;height:12px;opacity:0}
   li.done .chk{background:var(--accent);border-color:var(--accent)}
   li.done .chk svg{opacity:1}
   .body{flex:1;min-width:0;cursor:pointer;border-radius:8px;padding:2px 4px}
   .body:hover{background:var(--soft)}
   .txt{word-break:keep-all;overflow-wrap:anywhere}
-  li.pri .txt{font-weight:600}
+  li.pri .txt{font-weight:500}
   li.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-color:#C8BFAD}
-  .sub{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:1px}
+  .sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:1px}
   .sub:empty{display:none}
   .sub .soon{color:var(--soon)}
   .sub .over{color:var(--warn)}
-  .ico{flex:none;border:none;background:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:#CFC6B4;padding:0}
+  .ico{flex:none;border:none;background:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:#CFC6B4;padding:0}
   .ico:hover{background:var(--soft)}
-  .ico svg{width:20px;height:20px}
+  .ico svg{width:17px;height:17px}
   .ico.on{color:var(--star)}
 
   /* 달력 */
   .cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .cal .dow,.cal .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-  .cal .dow div{padding:10px 10px 8px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .cal .dow div{padding:8px 10px 7px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
   .cal .dow div:first-child{color:var(--red)}
   .cal .dow div:last-child{color:var(--blue)}
-  .cell{min-height:104px;border-right:1px solid var(--line);border-top:1px solid var(--line);padding:6px 7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .cell{min-height:96px;border-right:1px solid var(--line);border-top:1px solid var(--line);padding:6px 7px 8px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
   .cell:nth-child(7n){border-right:none}
   .cell:nth-child(-n+7){border-top:none}
   .cell.out{background:#F1EBDF}
   .cell.out>*{opacity:.45}
   .cell.sel{box-shadow:inset 0 0 0 2px var(--accent)}
-  .dnum{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0}
-  .dnum b{font-weight:600;min-width:24px;height:24px;display:inline-grid;place-items:center;border-radius:50%}
+  .dnum{display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}
+  .dnum b{font-weight:500;min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:50%}
   .cell.sat .dnum b{color:var(--blue)}
   .cell.sun .dnum b,.cell.hol .dnum b{color:var(--red)}
   .cell.today .dnum b{background:var(--text);color:var(--panel)}
-  .hname{font-size:12px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ev{font-size:12.5px;line-height:1.3;padding:3px 7px;border-radius:6px;background:#ECE5D6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hname{font-size:11px;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev{font-size:12px;line-height:1.3;padding:3px 7px;border-radius:6px;background:#ECE5D6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ev.pri{background:#EFE1BE}
   .ev.long{background:#E1E6D9}
   .ev.done{background:transparent;color:var(--muted);text-decoration:line-through}
-  .more{font-size:12px;color:var(--muted);padding-left:4px}
+  .more{font-size:11px;color:var(--muted);padding-left:4px}
   .daydetail{margin-top:14px}
   .daydetail h2 .hn{color:var(--red);font-weight:400;margin-left:6px}
 
-  footer{display:flex;justify-content:flex-end;gap:14px;font-size:13px}
+  footer{display:flex;justify-content:flex-end;gap:14px}
 
   /* 만들기 / 수정 창 */
-  dialog{border:none;border-radius:20px;padding:0;background:var(--panel);color:var(--text);width:min(520px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(60,50,30,.18)}
+  dialog{border:none;border-radius:18px;padding:0;background:var(--panel);color:var(--text);width:min(460px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(60,50,30,.18)}
   dialog::backdrop{background:rgba(74,69,61,.28)}
-  .dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:18px}
-  .dlg h3{margin:0;font-size:18px;font-weight:600}
-  .dlg .title{border:none;border-bottom:1.5px solid var(--line);background:transparent;outline:none;font-size:19px;padding:6px 2px 10px;width:100%}
+  .dlg{padding:20px 20px 16px;display:flex;flex-direction:column;gap:16px}
+  .dlg h3{margin:0;font-size:15px;font-weight:500}
+  .dlg .title{border:none;border-bottom:1px solid var(--line);background:transparent;outline:none;font-size:16px;padding:4px 2px 8px;width:100%}
   .dlg .title:focus{border-bottom-color:var(--accent)}
   .dlg .title::placeholder{color:#BDB4A3}
   .field{display:flex;flex-direction:column;gap:8px}
-  .field>label{font-size:13px;color:var(--muted)}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{position:relative;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 15px;cursor:pointer;color:var(--muted);white-space:nowrap}
+  .field>label{font-size:12px;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{position:relative;border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 13px;font-size:13px;cursor:pointer;color:var(--muted);white-space:nowrap}
   .chip.on{background:var(--text);border-color:var(--text);color:var(--panel)}
   .chip.star.on{background:var(--star);border-color:var(--star)}
   .chip.long.on{background:var(--accent);border-color:var(--accent)}
   .chip input[type=date]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
   .mailf{display:flex;gap:8px;flex-wrap:wrap}
-  .mailf input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 11px;outline:none;min-width:0}
+  .mailf input{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 10px;font-size:14px;outline:none;min-width:0}
   .mailf input[type=text]{flex:1 1 180px}
   .mailf input:focus{border-color:var(--accent)}
   .actions{display:flex;align-items:center;gap:8px;margin-top:4px}
   .actions .sp{flex:1}
-  .btn{border:none;border-radius:12px;padding:9px 18px;cursor:pointer;background:var(--soft);color:var(--text)}
+  .btn{border:none;border-radius:10px;padding:7px 16px;font-size:14px;cursor:pointer;background:var(--soft);color:var(--text)}
   .btn.primary{background:var(--accent);color:#fff}
-  .btn.danger{background:none;color:var(--warn);padding:9px 6px}
+  .btn.danger{background:none;color:var(--warn);padding:7px 4px}
 
   @media (max-width:980px){
     .cols{grid-template-columns:1fr 1fr}
     .col.donecol{grid-column:1 / -1}
   }
   @media (max-width:640px){
-    body{font-size:16px}
-    .wrap{padding:12px 12px 96px;gap:14px}
+    body{font-size:15px}
+    .wrap{padding:12px 12px 96px;gap:12px}
     .cols{grid-template-columns:1fr}
     .newbtn{display:none}
-    .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;border:none;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(60,50,30,.22);cursor:pointer;z-index:5}
-    .fab svg{width:26px;height:26px}
+    .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:22px;width:52px;height:52px;border-radius:50%;border:none;background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(60,50,30,.22);cursor:pointer;z-index:5}
+    .fab svg{width:22px;height:22px}
     .calnav{margin:0 0 0 auto}
-    .calnav .title{min-width:96px;font-size:17px}
+    .calnav .title{min-width:90px;font-size:15px}
     .calnav button{min-width:34px;padding:0 9px}
-    li{padding:10px 6px 10px 12px;gap:10px}
+    li{padding:9px 4px 9px 12px;gap:10px}
     /* 달력: 칸 안에는 색 막대만, 자세한 내용은 아래 목록에서 */
     .cell{min-height:58px;padding:4px 3px 5px;gap:2px}
-    .dnum{font-size:13px}
-    .dnum b{min-width:22px;height:22px}
+    .dnum{font-size:12px}
+    .dnum b{min-width:20px;height:20px}
     .hname{display:none}
     .ev{font-size:0;height:5px;padding:0;border-radius:3px;background:#CDBF9F}
     .ev.pri{background:var(--star)}
