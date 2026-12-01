@@ -528,7 +528,7 @@
   </div>
 
   <footer>
-    <span class="ver">v10</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v11</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -577,6 +577,7 @@
         <button type="submit" class="btn">추가</button>
       </div>
     </details>
+    <div class="chips"><button type="button" class="chip" id="sideChip">웹은 옆에 작은 창으로 열기</button></div>
     <div class="actions">
       <button type="button" class="btn danger" id="appsReset" style="color:var(--muted)">기본값으로</button>
       <span class="sp"></span>
@@ -1020,14 +1021,40 @@
   // 안드로이드: 앱이 깔려 있으면 앱으로, 없으면 웹으로. web 표시가 있으면 항상 Chrome으로
   function appHref(a) {
     if (!isAndroid) return a.url;
-    if (a.intent) return a.intent;
+    if (a.intent) return a.intent.replace('#Intent;', '#Intent;' + ADJ);
     if (a.pkg || a.web) {
       const u = new URL(a.url);
-      return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${a.web ? 'com.android.chrome' : a.pkg};S.browser_fallback_url=${encodeURIComponent(a.url)};end`;
+      return `intent://${u.host}${u.pathname}${u.search}#Intent;${ADJ}scheme=https;package=${a.web ? 'com.android.chrome' : a.pkg};S.browser_fallback_url=${encodeURIComponent(a.url)};end`;
     }
     return a.url;
   }
+  // 앱을 열 때 붙이는 표시: 화면 분할 중이면 반대편 칸에 열림 (Chrome이 허용하는 옵션)
+  const ADJ = 'launchFlags=0x10001000;';
+  // 웹 페이지는 할 일 창의 반대편에 작은 창으로 열기 (끄면 Chrome 새 탭)
+  let sideMode = true;
+  try { sideMode = localStorage.getItem(KEY + '-side') !== '0'; } catch (e) {}
+  const sideWins = {};
+  function sideFeatures() {
+    const sw = screen.availWidth, sh = screen.availHeight, x = window.screenX - (screen.availLeft || 0), ow = window.outerWidth;
+    const left = Math.max(0, x), right = Math.max(0, sw - (x + ow));
+    let w, l;
+    if (Math.max(left, right) >= 360) {          // 옆에 빈 자리가 있으면 그 자리를 채움
+      w = Math.min(Math.max(left, right), 760);
+      l = right >= left ? x + ow : x - w;
+    } else {                                     // 할 일 창이 화면을 다 쓰고 있으면 오른쪽 끝에 좁게
+      w = Math.round(Math.min(560, Math.max(380, sw * 0.38)));
+      l = sw - w;
+    }
+    return `popup,width=${Math.round(w)},height=${sh},left=${Math.round((screen.availLeft || 0) + l)},top=${screen.availTop || 0}`;
+  }
   function launch(a) {
+    const asWeb = !isAndroid || a.web || (!a.pkg && !a.intent);
+    if (asWeb && sideMode && /^https?:/i.test(a.url)) {
+      const old = sideWins[a.id];
+      try { if (old && !old.closed) { old.focus(); return; } } catch (e) {}
+      const w = window.open(a.url, 'side-' + a.id, sideFeatures());
+      if (w) { sideWins[a.id] = w; return; }
+    }
     const h = appHref(a);
     if (/^https?:/i.test(h)) window.open(h, '_blank', 'noopener'); else location.href = h;
   }
@@ -1077,7 +1104,9 @@
       return b;
     }));
   }
-  function openAppsDlg() { renderAppList(); $('appsDlg').showModal(); }
+  const syncSide = () => $('sideChip').classList.toggle('on', sideMode);
+  $('sideChip').onclick = () => { sideMode = !sideMode; try { localStorage.setItem(KEY + '-side', sideMode ? '1' : '0'); } catch (e) {} syncSide(); };
+  function openAppsDlg() { renderAppList(); syncSide(); $('appsDlg').showModal(); }
   $('appsBtn').onclick = openAppsDlg;
   $('appsClose').onclick = () => $('appsDlg').close();
   $('appsDlg').addEventListener('click', e => { if (e.target === $('appsDlg')) $('appsDlg').close(); });
