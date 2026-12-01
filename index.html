@@ -288,7 +288,7 @@
   .arow button:hover{background:var(--soft);color:var(--warn)}
   .applist{max-height:40vh;overflow-y:auto}
 
-  @media (min-width:900px){
+  @media (min-width:641px){
     html,body{height:100%;overflow:hidden}
     .wrap{height:100vh;max-width:none;padding:22px 28px 0;gap:14px}
     .hero,footer{flex:none}
@@ -324,7 +324,7 @@
     .tile[data-view].on::after{content:"";position:absolute;bottom:-6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--text)}
   }
 
-  @media (max-width:899px){
+  @media (max-width:640px){
     .dock,.splitter{display:none}
     .wrap{padding-bottom:112px}
     /* 앱 바로 열기: 옆으로 밀어 보는 줄 */
@@ -343,8 +343,6 @@
     .mnav .plus:active{transform:scale(.94)}
     .mnav .plus svg{width:20px;height:20px}
     .memo{min-height:150px;padding:12px 14px;line-height:1.6}
-    .quick,.mnav [data-view="memo"]{display:none !important}
-    #listView:not([hidden])+.splitter+.right{margin-top:14px}
   }
   /* 폰: 머리말과 목록의 각 항목을 한 줄로 */
   @media (max-width:640px){
@@ -369,6 +367,122 @@
     .ico{width:30px;height:30px}
     .empty{padding:12px 14px}
   }
+  /* ===== v10: 창 크기에 맞춰 한 화면에 · 숨는 독 · 실제 앱 아이콘 · 저장 표시 ===== */
+  footer .ver{margin-right:0}
+  .sv{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint);margin-right:auto;white-space:nowrap}
+  .sv i{width:6px;height:6px;border-radius:50%;background:#CBD3C2}
+  .sv.on{color:#4C8F52}
+  .sv.on i{background:#43A84D;box-shadow:0 0 0 3px rgba(67,168,77,.2);animation:blink .4s ease-in-out infinite alternate}
+  @keyframes blink{to{opacity:.2}}
+  .dockzone{display:none}
+
+  /* 앱 아이콘 */
+  .aic{position:relative;flex:none;width:44px;height:44px;border-radius:24%;background:var(--c,#fff);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:600}
+  .aic img{width:100%;height:100%;border-radius:inherit;display:block;object-fit:cover}
+  .aic .wb{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #fff,0 2px 4px rgba(0,0,0,.2)}
+  .arow .aic{width:28px;height:28px;font-size:12px}
+  .arow .aic .wb{width:12px;height:12px;right:-3px;bottom:-3px}
+  .arow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .applist{max-height:26vh}
+  .catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px 2px;max-height:30vh;overflow-y:auto;padding:6px 2px 2px}
+  .cat{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);padding:0;min-width:0}
+  .cat span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cat .aic{box-shadow:0 0 0 1px rgba(120,100,60,.1);opacity:.55;transition:opacity .15s}
+  .cat.on .aic{opacity:1}
+  .cat.on .aic::after{content:"✓";position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:10px;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--card)}
+  .cat.on{color:var(--text)}
+  details.direct summary{font-size:11px;color:var(--muted);cursor:pointer;letter-spacing:.04em}
+  details.direct .mailf{margin-top:10px}
+  details.direct .btn{background:var(--soft);padding:8px 14px;font-size:13px}
+
+  @media (min-width:641px){
+    body{font-size:14px}
+    .wrap{height:100vh;height:100dvh;padding:14px 20px 0;gap:10px}
+    footer{padding:2px 4px 8px}
+    .hero>div{display:flex;align-items:baseline;gap:10px;min-width:0;width:100%}
+    .hero .date{font-size:22px;margin-top:0;order:-1;flex:none}
+    .hero .day{flex:none}
+    .hero .sub{margin:0 0 0 auto;flex:none}
+
+    /* 두 칸: 할 일 · 달력. 좁으면 위아래로 */
+    .main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+    #listView,.right{min-width:0;min-height:0;height:auto;padding:2px 6px 10px 4px}
+    #listView{order:1;overflow-y:auto}
+    .splitter{order:2}
+    .right{order:3;overflow:hidden;container-type:inline-size;display:flex;flex-direction:column}
+    .main.swap #listView{order:3}
+    .main.swap .right{order:1}
+    .cols{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 18px;align-content:start}
+    .donecol{grid-column:auto}
+    .sec{min-width:0}
+    .sec h2{padding-bottom:6px;min-height:24px}
+    .card{border-radius:15px}
+
+    /* 항목은 한 줄로 */
+    li{padding:6px 2px 6px 13px;gap:9px}
+    li+li::before{left:42px;right:13px}
+    li.pri::after{top:8px;bottom:8px}
+    .chk{width:20px;height:20px}
+    .body{display:flex;align-items:center;gap:8px}
+    .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{flex:0 1 auto;min-width:0;max-width:45%;margin-top:0;flex-wrap:nowrap;gap:6px;font-size:11.5px}
+    .sub>span{white-space:nowrap}
+    .sub>span:not(.pill){overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .pill{flex:none}
+    .ico{width:30px;height:30px}
+    .ico svg{width:15px;height:15px}
+    .empty{padding:12px 14px;font-size:12px}
+
+    /* 달력: 칸 높이가 남는 공간에 맞춰 늘고 줄어듦 */
+    #calView{flex:1;min-height:0;display:flex;flex-direction:column}
+    .calwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+    .cal{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+    .calhead{flex:none;padding:10px 10px 4px 18px}
+    .calhead .title{font-size:17px}
+    .calnav button{min-width:30px;height:30px}
+    .calnav #calToday{height:26px}
+    .cal .dow{flex:none}
+    .cal .dow div{padding:3px 0 5px}
+    .cal .grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+    .cell{min-height:0;overflow:hidden;padding:4px 5px 4px;gap:3px}
+    .ev{font-size:11px;padding:1px 6px}
+    .daydetail{flex:0 1 auto;min-height:0;max-height:36%;display:flex;flex-direction:column}
+    .daydetail h2{flex:none}
+    .daydetail ul{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+    @container (min-width:620px){
+      .calwrap{flex-direction:row;gap:16px}
+      .daydetail{flex:0 0 clamp(210px,32%,330px);max-height:none}
+    }
+    /* 칸이 작으면 점으로 */
+    .cal.dots .cell{align-items:center;padding:2px 0;border-top:none;border-radius:10px;gap:2px}
+    .cal.dots .dnum{justify-content:center}
+    .cal.dots .hname,.cal.dots .more{display:none}
+    .cal.dots .evs{flex-direction:row;justify-content:center;gap:3px}
+    .cal.dots .ev{font-size:0;width:5px;height:5px;padding:0;border-radius:50%;background:var(--faint)}
+    .cal.dots .ev.pri{background:var(--gold)}
+    .cal.dots .ev.long{background:var(--accent)}
+    .cal.dots .ev.done{background:#E2DACA}
+
+    /* 조절 막대: 좌우 또는 위아래 */
+    .splitter::before{top:6px;bottom:6px}
+    .splitter i{margin-bottom:0}
+    .main.stack .splitter{cursor:row-resize}
+    .main.stack .splitter::before{top:50%;bottom:auto;left:6px;right:6px;width:auto;height:1px}
+    .main.stack .splitter i,.main.stack .splitter:hover i,.main.stack .splitter.drag i{width:46px;height:5px}
+    .main.stack .splitter:hover i,.main.stack .splitter.drag i{width:66px}
+
+    /* 독: 화면 맨 아래에 가져다 대면 올라옴 */
+    .dock{left:8px;right:8px;bottom:10px;margin:0 auto;width:fit-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;transform:translateY(calc(100% + 30px));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+    .dock.show{transform:none}
+    #dockApps{flex-wrap:wrap;justify-content:center}
+    .dockzone{display:flex;position:fixed;left:0;right:0;bottom:0;height:8px;z-index:5;justify-content:center;align-items:flex-end}
+    .dockzone i{width:46px;height:4px;border-radius:2px;background:var(--faint);opacity:.55;margin-bottom:2px}
+    .tile.app{background:none;box-shadow:none}
+    .tile.app .aic{box-shadow:0 5px 12px -5px rgba(60,48,24,.45),0 0 0 1px rgba(120,100,60,.08)}
+    .tile[data-pane].on::after{content:"";position:absolute;bottom:-6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--text)}
+    .tile[data-pane]:not(.on){color:var(--faint)}
+    .toast{bottom:40px}
+  }
 </style>
 </head>
 <body>
@@ -380,7 +494,6 @@
       <div class="sub" id="heroSub"></div>
     </div>
   </header>
-  <div class="quick" id="quick"></div>
 
   <div class="main" id="main">
   <div class="cols" id="listView">
@@ -411,14 +524,11 @@
       <section class="sec daydetail"><h2><span class="t" id="dayTitle"></span><button class="linkbtn" id="dayAdd">+ 이 날 만들기</button></h2><ul class="card" id="dayList"></ul></section>
     </div>
   </div>
-  <div id="memoView">
-    <section class="sec"><h2><span>메모</span></h2><textarea class="card memo" id="memo" placeholder="자유롭게 적어 두세요. 자동으로 저장돼요."></textarea></section>
-  </div>
   </div>
   </div>
 
   <footer>
-    <span class="ver">v9</span>
+    <span class="ver">v10</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -429,20 +539,20 @@
   <div class="tabs">
     <button data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>목록</button>
     <button data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>달력</button>
-    <button data-view="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9.5 12h6M9.5 16h4"/></svg>메모</button>
   </div>
   <button class="plus" id="fab" title="만들기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </nav>
 
-<nav class="dock">
+<div class="dockzone" id="dockZone"><i></i></div>
+<nav class="dock" id="dock">
   <button class="tile new" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><em>할 일 만들기</em></button>
   <span class="sep"></span>
-  <button class="tile sys" data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><em>달력</em></button>
-  <button class="tile sys" data-view="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9.5 12h6M9.5 16h4"/></svg><em>메모</em></button>
+  <button class="tile sys" data-pane="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg><em>할 일 보이기</em></button>
+  <button class="tile sys" data-pane="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><em>달력 보이기</em></button>
+  <button class="tile sys" id="swapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg><em>좌우 바꾸기</em></button>
   <span class="sep"></span>
   <div id="dockApps"></div>
   <span class="sep"></span>
-  <button class="tile sys" id="switchBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg><em>바로 전 앱으로 전환</em></button>
   <button class="tile sys" id="appsBtn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><em>바로 열기 편집</em></button>
 </nav>
 
@@ -451,19 +561,26 @@
 <dialog id="appsDlg">
   <form class="dlg" id="appsForm" autocomplete="off">
     <h3>바로 열기 편집</h3>
-    <div class="applist" id="appList"></div>
     <div class="field">
-      <label>추가</label>
-      <div class="mailf">
-        <input type="text" id="appName" placeholder="이름" style="flex:0 1 110px">
-        <input type="text" id="appUrl" placeholder="주소 (예: mail.google.com)" inputmode="url">
-      </div>
+      <label>독에 있는 앱</label>
+      <div class="applist" id="appList"></div>
     </div>
+    <div class="field">
+      <label>앱 고르기 (누르면 넣고, 다시 누르면 빼요)</label>
+      <div class="catalog" id="catalog"></div>
+    </div>
+    <details class="direct">
+      <summary>목록에 없는 것은 주소로 추가</summary>
+      <div class="mailf">
+        <input type="text" id="appName" placeholder="이름" style="flex:0 1 100px">
+        <input type="text" id="appUrl" placeholder="주소 (예: naver.com)" inputmode="url">
+        <button type="submit" class="btn">추가</button>
+      </div>
+    </details>
     <div class="actions">
       <button type="button" class="btn danger" id="appsReset" style="color:var(--muted)">기본값으로</button>
       <span class="sp"></span>
-      <button type="button" class="btn" id="appsClose">닫기</button>
-      <button type="submit" class="btn primary">추가</button>
+      <button type="button" class="btn primary" id="appsClose">닫기</button>
     </div>
   </form>
 </dialog>
@@ -511,7 +628,7 @@
   const $ = id => document.getElementById(id);
   let items = [];
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); markSaved(); } catch (e) {} };
 
   // ---------- 날짜 도우미 ----------
   const pad = n => String(n).padStart(2, '0');
@@ -595,7 +712,7 @@
     commit(); closeDlg();
   };
   // 달력 화면에서는 선택한 날짜를 기한으로 미리 넣어 둠
-  $('newBtn').onclick = $('fab').onclick = () => openDlg(null, !wide.matches && eff() === 'cal' ? { due: selDay } : {});
+  $('newBtn').onclick = $('fab').onclick = () => openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
 
   // ---------- 목록 ----------
   const ICON = {
@@ -613,9 +730,10 @@
     li.className = (it.done ? 'done ' : '') + (it.star && !it.done ? 'pri' : '');
     li.innerHTML = `
       <button class="chk" title="완료">${ICON.check}</button>
-      <div class="body" title="눌러서 수정"><div class="txt"></div><div class="sub"></div></div>
+      <div class="body"><div class="txt"></div><div class="sub"></div></div>
       ${it.done ? '' : `<button class="ico ${it.star ? 'on' : ''}" title="중요">${ICON.star(it.star)}</button>`}`;
     li.querySelector('.txt').textContent = it.text;
+    li.querySelector('.body').title = it.text;
     const sub = li.querySelector('.sub');
     if (it.due && !it.done) {
       const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
@@ -704,39 +822,94 @@
   }
   const holidayOf = s => holidays(+s.slice(0, 4))[s] || '';
 
-  // ---------- 달력 ----------
-  // 넓은 화면: 왼쪽은 항상 목록, 오른쪽 패널(panel) = cal | memo | list(닫힘)
-  // 좁은 화면: 한 번에 하나(mview) = list | cal | memo
-  const wide = matchMedia('(min-width:900px)');
-  let panel = 'cal', mview = 'list';
-  try { panel = localStorage.getItem(KEY + '-panel') || 'cal'; } catch (e) {}
-  const eff = () => (wide.matches ? panel : mview);
+  // ---------- 화면 배치 ----------
+  // 넓은 창: 할 일(list)과 달력(cal)을 각각 켜고 끔. 둘 다 켜면 나란히(좁으면 위아래), 둘 다 끌 수는 없음.
+  // 폰: 한 번에 하나(mview)
+  const phone = matchMedia('(max-width:640px)');
+  const mainEl = $('main'), sp = $('splitter');
+  let show = { list: true, cal: true }, swapped = false, split = {}, mview = 'list';
+  try {
+    const L = JSON.parse(localStorage.getItem(KEY + '-layout')) || {};
+    if (L.list === false && L.cal !== false) show.list = false;
+    if (L.cal === false && L.list !== false) show.cal = false;
+    swapped = !!L.swapped; split = L.split || {};
+    const old = +localStorage.getItem(KEY + '-split'); if (old && !split.h) split.h = old;
+  } catch (e) {}
+  const saveLayout = () => { try { localStorage.setItem(KEY + '-layout', JSON.stringify({ ...show, swapped, split })); } catch (e) {} };
+  const vis = p => (phone.matches ? mview === p : show[p]);
   const now = new Date();
   let calY = now.getFullYear(), calM = now.getMonth();
   let selDay = ymd(now);
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
-  function setView(v) {
-    if (wide.matches) panel = v === panel ? 'list' : v;   // 같은 아이콘을 다시 누르면 오른쪽 패널 닫기
-    else mview = v;
-    try { localStorage.setItem(KEY + '-panel', panel); } catch (e) {}
-    applyView();
+  function togglePane(p) {
+    const o = p === 'list' ? 'cal' : 'list';
+    if (show[p] && !show[o]) { show[o] = true; show[p] = false; }   // 하나 남은 것을 끄면 반대쪽이 켜짐
+    else show[p] = !show[p];
+    saveLayout(); applyView();
+  }
+  // 칸 크기 계산: 할 일 칸의 너비(나란히) 또는 높이(위아래)를 정하고 나머지는 달력
+  function layout() {
+    const both = !phone.matches && show.list && show.cal;
+    sp.hidden = !both;
+    if (!both) { mainEl.classList.remove('stack', 'swap'); mainEl.style.gridTemplateColumns = mainEl.style.gridTemplateRows = ''; return 0; }
+    const W = mainEl.clientWidth, H = mainEl.clientHeight, stack = W < 720;
+    mainEl.classList.toggle('stack', stack); mainEl.classList.toggle('swap', swapped);
+    const total = stack ? H : W, key = stack ? 'v' : 'h';
+    const minL = stack ? 110 : 230, minC = stack ? 230 : 320;
+    let size = split[key] || (stack ? total * 0.38 : Math.min(380, total * 0.4));
+    size = Math.round(Math.max(minL, Math.min(size, total - 14 - minC)));
+    const t = swapped ? `minmax(0,1fr) 14px ${size}px` : `${size}px 14px minmax(0,1fr)`;
+    mainEl.style.gridTemplateColumns = stack ? 'minmax(0,1fr)' : t;
+    mainEl.style.gridTemplateRows = stack ? t : 'minmax(0,1fr)';
+    return size;
   }
   function applyView() {
-    const w = wide.matches;
-    if (!w && mview === 'memo') mview = 'list';   // 폰에서는 메모가 목록 화면 아래에 함께 있음
-    const e = eff();
-    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === e));
-    $('main').classList.toggle('split', w && e !== 'list');
-    $('listView').hidden = !w && e !== 'list';
-    $('rightPane').hidden = w && e === 'list';
-    $('splitter').hidden = !w || e === 'list';
-    $('calView').hidden = e !== 'cal';
-    $('memoView').hidden = w ? e !== 'memo' : e !== 'list';
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === mview));
+    document.querySelectorAll('[data-pane]').forEach(b => b.classList.toggle('on', show[b.dataset.pane]));
+    $('listView').hidden = !vis('list');
+    $('rightPane').hidden = !vis('cal');
+    layout();
     renderCal();
   }
-  wide.addEventListener('change', applyView);
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { setView(b.dataset.view); if (!wide.matches) scrollTo(0, 0); });
+  phone.addEventListener('change', applyView);
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { mview = b.dataset.view; applyView(); scrollTo(0, 0); });
+  document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => togglePane(b.dataset.pane));
+  $('swapBtn').onclick = () => { show.list = show.cal = true; swapped = !swapped; saveLayout(); applyView(); };
+  new ResizeObserver(() => layout()).observe(mainEl);
+
+  // 가운데 조절 막대 (끌어서 크기 조절, 두 번 누르면 처음 크기)
+  sp.onpointerdown = e => {
+    e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag');
+    const move = ev => {
+      const r = mainEl.getBoundingClientRect(), stack = mainEl.classList.contains('stack');
+      const pos = stack ? ev.clientY - r.top : ev.clientX - r.left, total = stack ? r.height : r.width;
+      const key = stack ? 'v' : 'h';
+      split[key] = swapped ? total - pos - 7 : pos - 7;
+      split[key] = layout();
+    };
+    const up = () => { sp.classList.remove('drag'); sp.removeEventListener('pointermove', move); saveLayout(); };
+    sp.addEventListener('pointermove', move);
+    sp.addEventListener('pointerup', up, { once: true });
+    sp.addEventListener('pointercancel', up, { once: true });
+  };
+  sp.ondblclick = () => { delete split[mainEl.classList.contains('stack') ? 'v' : 'h']; saveLayout(); layout(); };
+
+  // 달력 칸 높이에 맞춰 보여 줄 할 일 수를 정하고, 너무 작으면 점으로
+  let calMax = 3, fitting = false;
+  function fitCal() {
+    const g = $('calGrid'), box = g.parentElement;
+    let n = 3, dots = false;
+    if (!phone.matches && g.children.length && g.clientHeight) {
+      const h = g.clientHeight / (g.children.length / 7), w = g.clientWidth / 7;
+      n = Math.min(5, Math.floor((h - 46) / 21));
+      dots = n < 1 || w < 62;
+      if (dots) n = 3;
+    }
+    box.classList.toggle('dots', dots);
+    if (n !== calMax && !fitting) { calMax = n; fitting = true; renderCal(); fitting = false; }
+  }
+  new ResizeObserver(() => fitCal()).observe($('calGrid'));
   const moveMonth = n => { const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); };
   $('calPrev').onclick = () => moveMonth(-1);
   $('calNext').onclick = () => moveMonth(1);
@@ -744,7 +917,7 @@
   $('dayAdd').onclick = () => openDlg(null, { due: selDay });
 
   function renderCal() {
-    if (eff() !== 'cal') return;
+    if (!vis('cal')) return;
     $('calTitle').textContent = `${calY}년 ${calM + 1}월`;
     const first = new Date(calY, calM, 1);
     const start = new Date(calY, calM, 1 - first.getDay());
@@ -765,7 +938,7 @@
       if (hol) { const h = document.createElement('span'); h.className = 'hname'; h.textContent = hol; head.append(h); }
       c.append(head);
       const list = (byDate[s] || []).sort((a, b) => (a.done - b.done) || byPriority(a, b));
-      const MAX = 3;
+      const MAX = calMax;
       const evs = document.createElement('div'); evs.className = 'evs'; c.append(evs);
       list.slice(0, MAX).forEach(it => {
         const e = document.createElement('div');
@@ -789,116 +962,163 @@
     if (sh) { const h = document.createElement('span'); h.className = 'hn'; h.textContent = sh; $('dayTitle').append(h); }
     const dayItems = (byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b));
     fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요');
+    fitCal();
   }
 
   // ---------- 앱 바로 열기 ----------
   const isAndroid = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android';
   const TILE_COLORS = ['#C48A6A', '#7B998C', '#7E92B0', '#B59758', '#A58AA6', '#8E8D7B', '#C0A24A'];
-  const DEFAULT_APPS = [
-    { id: 'claude', name: 'Claude', url: 'https://claude.ai/new', pkg: 'com.anthropic.claude' },
-    { id: 'gpt', name: 'GPT', url: 'https://chatgpt.com/', pkg: 'com.openai.chatgpt' },
-    { id: 'mail', name: '메일', url: 'https://outlook.office.com/mail/',
+  // 고를 수 있는 앱 목록. ic = Play 스토어 앱 아이콘, web = 앱이 아니라 Chrome으로 웹 페이지 열기
+  const ICON_BASE = 'https://play-lh.googleusercontent.com/';
+  const CHROME_IC = 'gbkzfC3R1fXcGR4Uag1uRSN_123Tpo_KxhVZFLFCatmthFuO1bzPczUomFtxI42YYEQMJeAaZuIFVrTF58gZYg';
+  const CATALOG = [
+    { id: 'claude', name: 'Claude', url: 'https://claude.ai/new', pkg: 'com.anthropic.claude', ic: 'YeFCFSW5LkBVdsEAL_fjzxDxTbhKz31j1uZUfDbSaCeM0t4Bi3SqyHTWzWsUsZnbwjofXhYajitG_gr2_B2xil8' },
+    { id: 'claude-web', name: 'Claude 웹', url: 'https://claude.ai/new', web: 1, ic: 'YeFCFSW5LkBVdsEAL_fjzxDxTbhKz31j1uZUfDbSaCeM0t4Bi3SqyHTWzWsUsZnbwjofXhYajitG_gr2_B2xil8' },
+    { id: 'gpt', name: 'ChatGPT', url: 'https://chatgpt.com/', pkg: 'com.openai.chatgpt', ic: 'T9J8e9oxxPd600j_KPM4KK2GHfNpUpGBdTy8lHPXBXpOUfGusRuZXj0UMgFNrP8we6LVt9V-AibEgcLootE6VK4' },
+    { id: 'gpt-web', name: 'ChatGPT 웹', url: 'https://chatgpt.com/', web: 1, ic: 'T9J8e9oxxPd600j_KPM4KK2GHfNpUpGBdTy8lHPXBXpOUfGusRuZXj0UMgFNrP8we6LVt9V-AibEgcLootE6VK4' },
+    { id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/app', pkg: 'com.google.android.apps.bard', ic: 'C64IqPWyFoCZzXVxXVl0Y6mliiNlG_sZJsqul-SBvk9ZL0wJHlU0Eho2wvsBHhho0FT5XQtH55RVGerIwXF_MA' },
+    { id: 'mail', name: 'Outlook', url: 'https://outlook.office.com/mail/', ic: 'cQ6W3fn_i56tK1PDQZlKvpuggupXR-kGyzwCtF1vYw-wK9FS3YDVUTnpfEvpbWXXuqH6aJ1JRD_t5bfAyCD4',
       intent: 'intent://emails#Intent;scheme=ms-outlook;package=com.microsoft.office.outlook;S.browser_fallback_url=https%3A%2F%2Foutlook.office.com%2Fmail%2F;end' },
-    { id: 'cal', name: '캘린더', url: 'https://calendar.google.com/', pkg: 'com.google.android.calendar' },
-    { id: 'kakao', name: '카카오톡', url: 'https://www.kakaocorp.com/page/service/service/KakaoTalk',
+    { id: 'gmail', name: 'Gmail', url: 'https://mail.google.com/', pkg: 'com.google.android.gm', ic: 'c6KD_8-GvnGRJA4lRQ4y5YnUa3-LOeYAS7ubw1jWyB9bmr6Kj6zzRvh2A5WBB-Vd3e6zhElmhDv07fCJx2Fc' },
+    { id: 'cal', name: 'Google 캘린더', url: 'https://calendar.google.com/', pkg: 'com.google.android.calendar', ic: 'vEoqLbT_QkYcEaawWBRc22N6i98OUtOUpM1LmKdVs_xx7lCsUyFfV0ZiqoUXjMijUteiBhhN4K5MpoF96FRNOg' },
+    { id: 'kakao', name: '카카오톡', url: 'https://www.kakaocorp.com/page/service/service/KakaoTalk', ic: 'VaxoIL0V83FKXsQ5fOR0XJ3CQ7Q_eOt_WXuKFtnuK3nWUH_SOll1_LRK5AlXE7b8sUg4iHNKBVof1zV1haQRyw',
       intent: 'intent://main#Intent;scheme=kakaotalk;package=com.kakao.talk;end' },
+    { id: 'naver', name: '네이버', url: 'https://m.naver.com/', pkg: 'com.nhn.android.search', ic: '8g15G46I-P4wZRcQqX---TMMia5yzpXJLPBh2TWhwbD1zb7AvhMuTc05OZZfnVzXZxOtxLuU6d1G9JKCRUCdnQ' },
+    { id: 'youtube', name: 'YouTube', url: 'https://www.youtube.com/', pkg: 'com.google.android.youtube', ic: 'QNmuZQc9I6Zbe3mWnSr0hycnENqGFCI5p3yE29Hkxtf22T0IWS6zTrpxULLyyjWpB7ONAXDsDQXnXcVWokl3eg' },
+    { id: 'drive', name: 'Google Drive', url: 'https://drive.google.com/', pkg: 'com.google.android.apps.docs', ic: 'chc-Fx3Qi3BisTZw1aOteYK_XkMHUiXKRbX2Hc8shyFI8pYt7DcyUPzVwLGJKIeKCKDD6nFVhEtUrIaEyzcnmA' },
+    { id: 'notion', name: 'Notion', url: 'https://www.notion.so/', pkg: 'notion.id', ic: '-GY1Xv9hhhK_RFJCCb-rvDX8OMR8Fj68AgcRIFcD8zIXlOA8pG-L-cuOJbgSs_U6GGGyGs8qiiQsjIfEBazE8g' },
+    { id: 'slack', name: 'Slack', url: 'https://app.slack.com/', ic: 'C9w-zv2PzpS-Rr9L8PUveRfv36lfYiB2kPKiEy45ucveIYMCoUW1nKQls5VxXSJyUsNxC_s7nFqpIAbqlLbSKA',
+      intent: 'intent://open#Intent;scheme=slack;package=com.Slack;end' },
+    { id: 'teams', name: 'Teams', url: 'https://teams.microsoft.com/', pkg: 'com.microsoft.teams', ic: '6Dj5fuRhw6aGAeuwW8tQ0UyJOpv14MKtsM0YDx65WOg_zqhxE65wt9XBw9VOzuIMZ-S1hLI9BnnNbaeRkrEf2A' },
+    { id: 'gmaps', name: 'Google 지도', url: 'https://www.google.com/maps', pkg: 'com.google.android.apps.maps', ic: 'B8pdO_2K5nBsF0g1h6dKwV_jQFLP-XombGDEQGtJT-mw1EUKCKJpa9lBGCF4rP_MwCsozSXyvI3z19g9R3J4' },
+    { id: 'nmap', name: '네이버 지도', url: 'https://map.naver.com/', ic: 'FZCOcEqapjBkvBmv2RkIMlJ1mteGJh8eq4239jAm-4QgpzvCa9sBj4msNlUBsWvf3hX69-fJoTnFZR2pFdZdwxY',
+      intent: 'intent://map#Intent;scheme=nmap;package=com.nhn.android.nmap;end' },
   ];
-  let apps = DEFAULT_APPS, recent = [];
-  try { apps = JSON.parse(localStorage.getItem(KEY + '-apps')) || DEFAULT_APPS; } catch (e) {}
-  try { recent = JSON.parse(localStorage.getItem(KEY + '-recent')) || []; } catch (e) {}
-  const saveApps = () => { try { localStorage.setItem(KEY + '-apps', JSON.stringify(apps)); } catch (e) {} };
+  const CAT = Object.fromEntries(CATALOG.map(a => [a.id, a]));
+  const DEFAULT_IDS = ['claude', 'claude-web', 'gpt', 'gpt-web', 'mail', 'cal', 'kakao'];
+  const defaultApps = () => DEFAULT_IDS.map(id => CAT[id]);
+  let apps = defaultApps();
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY + '-apps'));
+    if (Array.isArray(stored)) {
+      apps = stored.map(a => CAT[a.id] || a);
+      // 예전 버전에서 넘어올 때 한 번: 웹으로 여는 바로가기를 앱 옆에 넣음
+      if (localStorage.getItem(KEY + '-appsv') !== '10') {
+        [['claude', 'claude-web'], ['gpt', 'gpt-web']].forEach(([a, w]) => {
+          if (apps.some(x => x.id === w)) return;
+          const i = apps.findIndex(x => x.id === a);
+          apps.splice(i < 0 ? apps.length : i + 1, 0, CAT[w]);
+        });
+      }
+    }
+    localStorage.setItem(KEY + '-appsv', '10');
+  } catch (e) {}
+  const saveApps = () => { try { localStorage.setItem(KEY + '-apps', JSON.stringify(apps.map(a => (CAT[a.id] ? { id: a.id } : a)))); markSaved(); } catch (e) {} };
   let toastT;
   const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
-  // 안드로이드: 앱이 깔려 있으면 앱으로, 없으면 웹으로
+  // 안드로이드: 앱이 깔려 있으면 앱으로, 없으면 웹으로. web 표시가 있으면 항상 Chrome으로
   function appHref(a) {
-    if (isAndroid && a.intent) return a.intent;
-    if (isAndroid && a.pkg) {
+    if (!isAndroid) return a.url;
+    if (a.intent) return a.intent;
+    if (a.pkg || a.web) {
       const u = new URL(a.url);
-      return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${a.pkg};S.browser_fallback_url=${encodeURIComponent(a.url)};end`;
+      return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${a.web ? 'com.android.chrome' : a.pkg};S.browser_fallback_url=${encodeURIComponent(a.url)};end`;
     }
     return a.url;
   }
   function launch(a) {
-    recent = [a.id, ...recent.filter(x => x !== a.id)].slice(0, 8);
-    try { localStorage.setItem(KEY + '-recent', JSON.stringify(recent)); } catch (e) {}
     const h = appHref(a);
     if (/^https?:/i.test(h)) window.open(h, '_blank', 'noopener'); else location.href = h;
   }
-  // 스위치: 누를 때마다 바로 전에 열었던 앱으로 (두 앱을 번갈아 오감)
-  function switchApp() {
-    const list = recent.map(id => apps.find(a => a.id === id)).filter(Boolean);
-    if (!list.length) { toast('먼저 앱을 한 번 열어 주세요'); return; }
-    launch(list[1] || list[0]);
+  // 앱 아이콘: 목록에 있는 앱은 Play 스토어 아이콘, 주소로 넣은 것은 그 사이트 아이콘, 못 불러오면 첫 글자
+  function appIcon(a, i = 0) {
+    const d = document.createElement('span'); d.className = 'aic';
+    let src = a.ic ? ICON_BASE + a.ic + '=s96' : '';
+    if (!src) try { const u = new URL(a.url); if (/^https?:$/.test(u.protocol)) src = 'https://www.google.com/s2/favicons?sz=128&domain=' + u.hostname; } catch (e) {}
+    const letter = () => { d.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]); d.prepend([...a.name][0] || '?'); };
+    if (src) {
+      const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { img.remove(); letter(); };
+      img.src = src; d.append(img);
+    } else letter();
+    if (a.web) { const w = new Image(); w.className = 'wb'; w.alt = ''; w.referrerPolicy = 'no-referrer'; w.onerror = () => w.remove(); w.src = ICON_BASE + CHROME_IC + '=s48'; d.append(w); }
+    return d;
   }
   function renderApps() {
     $('dockApps').replaceChildren(...apps.map((a, i) => {
       const b = document.createElement('button');
-      b.className = 'tile'; b.style.setProperty('--c', TILE_COLORS[i % TILE_COLORS.length]);
-      const s = document.createElement('span'); s.textContent = [...a.name][0] || '?';
-      const em = document.createElement('em'); em.textContent = a.name;
-      b.append(s, em); b.onclick = () => launch(a);
+      b.className = 'tile app';
+      const em = document.createElement('em'); em.textContent = a.name + (a.web ? ' (Chrome)' : '');
+      b.append(appIcon(a, i), em); b.onclick = () => launch(a);
       return b;
     }));
-    const chip = (label, fn, sys) => { const b = document.createElement('button'); b.className = 'qchip' + (sys ? ' sys' : ''); b.textContent = label; b.onclick = fn; return b; };
-    $('quick').replaceChildren(
-      chip('⇄ 전환', switchApp, true),
-      ...apps.map(a => chip(a.name, () => launch(a))),
-      chip('편집', openAppsDlg, true));
   }
-  $('switchBtn').onclick = switchApp;
 
   // 바로 열기 편집
+  const setApps = list => { apps = list; saveApps(); renderApps(); renderAppList(); };
   function renderAppList() {
-    $('appList').replaceChildren(...apps.map(a => {
+    $('appList').replaceChildren(...apps.map((a, i) => {
       const r = document.createElement('div'); r.className = 'arow';
       const n = document.createElement('b'); n.textContent = a.name;
-      const u = document.createElement('small'); u.textContent = a.url;
+      const up = document.createElement('button'); up.type = 'button'; up.textContent = '↑'; up.title = '앞으로';
+      up.style.visibility = i ? 'visible' : 'hidden';
+      up.onclick = () => { const l = apps.slice(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; setApps(l); };
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.title = '빼기';
-      x.onclick = () => { apps = apps.filter(y => y !== a); saveApps(); renderApps(); renderAppList(); };
-      r.append(n, u, x); return r;
+      x.onclick = () => setApps(apps.filter(y => y !== a));
+      r.append(appIcon(a, i), n, up, x); return r;
+    }));
+    $('catalog').replaceChildren(...CATALOG.map((a, i) => {
+      const on = apps.some(x => x.id === a.id);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cat' + (on ? ' on' : '');
+      const s = document.createElement('span'); s.textContent = a.name;
+      b.append(appIcon(a, i), s);
+      b.onclick = () => setApps(on ? apps.filter(x => x.id !== a.id) : [...apps, a]);
+      return b;
     }));
   }
   function openAppsDlg() { renderAppList(); $('appsDlg').showModal(); }
   $('appsBtn').onclick = openAppsDlg;
   $('appsClose').onclick = () => $('appsDlg').close();
   $('appsDlg').addEventListener('click', e => { if (e.target === $('appsDlg')) $('appsDlg').close(); });
-  $('appsReset').onclick = () => { apps = DEFAULT_APPS; saveApps(); renderApps(); renderAppList(); };
+  $('appsReset').onclick = () => setApps(defaultApps());
   $('appsForm').onsubmit = e => {
     e.preventDefault();
     const name = $('appName').value.trim(); let url = $('appUrl').value.trim();
     if (!name || !url) return;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
-    apps = [...apps, { id: 'c' + Date.now().toString(36), name, url }];
     $('appName').value = ''; $('appUrl').value = '';
-    saveApps(); renderApps(); renderAppList();
+    setApps([...apps, { id: 'c' + Date.now().toString(36), name, url }]);
   };
   renderApps();
 
-  // ---------- 메모 ----------
-  try { $('memo').value = localStorage.getItem(KEY + '-memo') || ''; } catch (e) {}
-  $('memo').oninput = () => { try { localStorage.setItem(KEY + '-memo', $('memo').value); } catch (e) {} };
+  // ---------- 독: 화면 맨 아래에 가져다 대면 올라옴 ----------
+  const dock = $('dock'), zone = $('dockZone');
+  let dockT;
+  const showDock = () => { clearTimeout(dockT); dock.classList.add('show'); };
+  const hideDock = (ms = 350) => { clearTimeout(dockT); dockT = setTimeout(() => dock.classList.remove('show'), ms); };
+  zone.onpointerenter = zone.onclick = showDock;
+  dock.onpointerenter = showDock;
+  [zone, dock].forEach(el => el.onpointerleave = e => { if (e.pointerType === 'mouse') hideDock(); });
+  document.addEventListener('mousemove', e => { if (e.clientY >= innerHeight - 3) showDock(); });
+  document.addEventListener('pointerdown', e => { if (!dock.contains(e.target) && !zone.contains(e.target)) hideDock(0); });
+  showDock(); hideDock(2600);   // 처음 열 때 잠깐 보여 줌
 
-  // ---------- 가운데 조절 막대 ----------
-  const mainEl = $('main'), sp = $('splitter');
-  const setSplit = px => {
-    const w = Math.round(Math.min(Math.max(px, 280), mainEl.clientWidth - 400));
-    mainEl.style.setProperty('--split', w + 'px'); return w;
+  // ---------- 저장 표시 ----------
+  let lastSaved = 0, svT;
+  try { lastSaved = +localStorage.getItem(KEY + '-saved') || 0; } catch (e) {}
+  const fmtSaved = t => {
+    const d = new Date(t), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return ymd(d) === ymd(new Date()) ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
   };
-  try { const v = +localStorage.getItem(KEY + '-split'); if (v) mainEl.style.setProperty('--split', v + 'px'); } catch (e) {}
-  sp.onpointerdown = e => {
-    e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('drag');
-    let w;
-    const move = ev => { w = setSplit(ev.clientX - mainEl.getBoundingClientRect().left - 8); };
-    const up = () => {
-      sp.classList.remove('drag'); sp.removeEventListener('pointermove', move);
-      if (w) try { localStorage.setItem(KEY + '-split', w); } catch (e) {}
-    };
-    sp.addEventListener('pointermove', move);
-    sp.addEventListener('pointerup', up, { once: true });
-    sp.addEventListener('pointercancel', up, { once: true });
-  };
-  sp.ondblclick = () => { mainEl.style.removeProperty('--split'); try { localStorage.removeItem(KEY + '-split'); } catch (e) {} };
+  const showSaved = () => { $('sv').classList.remove('on'); $('svText').textContent = lastSaved ? '저장 ' + fmtSaved(lastSaved) : '자동 저장'; };
+  function markSaved() {
+    lastSaved = Date.now();
+    try { localStorage.setItem(KEY + '-saved', lastSaved); } catch (e) {}
+    $('sv').classList.add('on'); $('svText').textContent = '저장 중…';
+    clearTimeout(svT); svT = setTimeout(showSaved, 1300);
+  }
+  showSaved();
 
   // 완료 목록 접기 (폰에서는 처음에 접혀 있음)
   let doneOpen = innerWidth > 640;
@@ -913,7 +1133,7 @@
 
   // ---------- 백업 ----------
   $('exportBtn').onclick = () => {
-    const blob = new Blob([JSON.stringify({ items, memo: $('memo').value, apps }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ items, apps }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `todo-backup-${ymd(new Date())}.json` });
     a.click(); URL.revokeObjectURL(a.href);
   };
@@ -926,8 +1146,7 @@
       if (!Array.isArray(list)) throw 0;
       if (confirm(`${list.length}개 항목으로 현재 목록을 바꿀까요?`)) {
         items = list;
-        if (typeof data.memo === 'string') { $('memo').value = data.memo; $('memo').oninput(); }
-        if (Array.isArray(data.apps)) { apps = data.apps; saveApps(); renderApps(); }
+        if (Array.isArray(data.apps)) { apps = data.apps.map(a => CAT[a.id] || a); saveApps(); renderApps(); }
         commit();
       }
     } catch (_) { alert('백업 파일을 읽을 수 없어요.'); }
@@ -938,7 +1157,6 @@
   setInterval(render, 60 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
-  if (!['cal', 'memo', 'list'].includes(panel)) panel = 'cal';
   applyView();
   render();
 
