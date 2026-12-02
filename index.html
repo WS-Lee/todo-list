@@ -574,6 +574,13 @@
   .chips.wk{padding-left:12px;border-left:2px solid var(--line);margin-left:6px}
   .chips.wk .chip{padding:5px 12px;font-size:12px}
   .chips.wk .chip small{font-size:10.5px;opacity:.7;margin-left:4px}
+  /* v15: 일정 노트 (시간 · 장소 등) */
+  .notein{border:1px solid transparent;background:var(--soft);border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;line-height:1.5;outline:none;color:var(--text);resize:none;width:100%;min-height:62px;max-height:140px}
+  .notein::placeholder{color:var(--faint)}
+  .notein:focus{border-color:var(--faint);background:var(--card)}
+  .evrow .tw{flex:1;min-width:0}
+  .evrow .note{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .evrow.past .note{color:var(--faint)}
 </style>
 </head>
 <body>
@@ -626,7 +633,7 @@
   </div>
 
   <footer>
-    <span class="ver">v14</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v15</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -731,6 +738,10 @@
         <input type="text" id="fFrom" placeholder="보낸 사람">
         <input type="date" id="fMailDate">
       </div>
+    </div>
+    <div class="field f-ev">
+      <label>노트 (선택)</label>
+      <textarea class="notein" id="fNote" rows="2" placeholder="시간, 장소 등 (예: 오후 2시 · 본사 3층 회의실)"></textarea>
     </div>
     <div class="actions">
       <button type="button" class="btn danger" id="fDelete">삭제</button>
@@ -885,6 +896,7 @@
     const a = src.start || src.due || ymd(new Date());
     $('fStart').value = a; $('fEnd').value = src.end && src.end >= a ? src.end : a;
     evLen = daysBetween(a, $('fEnd').value);
+    $('fNote').value = (it && it.note) || '';
     $('fText').value = it ? it.text : '';
     $('fFrom').value = it?.mail?.from || '';
     $('fMailDate').value = it?.mail?.date || '';
@@ -913,7 +925,7 @@
       const a = $('fStart').value; let b = $('fEnd').value || a;
       if (!a) { $('fStart').focus(); return; }
       if (b < a) b = a;
-      const data = { text, start: a, end: b, cat: st.cat };
+      const data = { text, start: a, end: b, cat: st.cat, note: $('fNote').value.trim() };
       if (st.editing) Object.assign(st.editing, data);
       else events.push({ id: newId(), created: Date.now(), ...data });
       commitEv();
@@ -958,9 +970,14 @@
     const li = document.createElement('li');
     li.className = 'evrow' + (past ? ' past' : '');
     li.style.setProperty('--c', `var(--${e.cat})`);
-    li.innerHTML = '<span class="evmark"></span><div class="body"><div class="txt"></div><div class="sub"></div></div>';
+    li.innerHTML = '<span class="evmark"></span><div class="body"><div class="tw"><div class="txt"></div></div><div class="sub"></div></div>';
     li.querySelector('.txt').textContent = e.text;
-    li.querySelector('.body').title = e.text;
+    li.querySelector('.body').title = e.text + (e.note ? '\n' + e.note : '');
+    if (e.note) {   // 노트는 제목 아래에 작게 한 줄로
+      const n = document.createElement('div'); n.className = 'note';
+      n.textContent = e.note.split(/\n+/).map(x => x.trim()).filter(Boolean).join(' · ');
+      li.querySelector('.tw').append(n);
+    }
     const sub = li.querySelector('.sub');
     if (!past) {
       const p = document.createElement('span');
@@ -1249,7 +1266,7 @@
           b.style.setProperty('--lane', lane);
           if (on) {
             b.style.setProperty('--c', `var(--${e.cat})`);
-            b.textContent = e.text; b.title = `${e.text} · ${rangeText(e)}`;
+            b.textContent = e.text; b.title = `${e.text} · ${rangeText(e)}` + (e.note ? '\n' + e.note : '');
             b.onclick = x => { x.stopPropagation(); openDlg(e); };
           } else b.title = '숨긴 일정';
           bars.push(b);
