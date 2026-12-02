@@ -569,6 +569,11 @@
   .upd i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
   .upd b{font-weight:500}
   .upd span{color:var(--muted)}
+  /* v14: '이번 주'를 누르면 금 · 토 · 일 중에서 고름 */
+  .chips[hidden]{display:none}
+  .chips.wk{padding-left:12px;border-left:2px solid var(--line);margin-left:6px}
+  .chips.wk .chip{padding:5px 12px;font-size:12px}
+  .chips.wk .chip small{font-size:10.5px;opacity:.7;margin-left:4px}
 </style>
 </head>
 <body>
@@ -621,7 +626,7 @@
   </div>
 
   <footer>
-    <span class="ver">v13</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v14</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -711,6 +716,7 @@
         <button type="button" class="chip" data-due="week">이번 주</button>
         <span class="chip" id="customChip"><span id="customLabel">날짜 선택</span><input type="date" id="customDate"></span>
       </div>
+      <div class="chips wk" id="weekChips" hidden></div>
     </div>
     <div class="field f-todo">
       <label>구분</label>
@@ -803,15 +809,32 @@
 
   // ---------- 만들기 / 수정 창 ----------
   const dlg = $('dlg');
-  const st = { editing: null, kind: 'todo', due: null, star: false, long: false, cat: 'work' };
+  const st = { editing: null, kind: 'todo', weekOpen: false, due: null, star: false, long: false, cat: 'work' };
   const kindBtns = [...document.querySelectorAll('[data-kind]')];
   const KIND_ICON = { todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>', ev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg>' };
   let evLen = 0;   // 일정 길이(일). 시작일을 바꾸면 끝나는 날도 같이 움직임
   const catChips = [...document.querySelectorAll('[data-cat]')];
   const dueChips = [...document.querySelectorAll('[data-due]')];
+  const weekChip = dueChips.find(c => c.dataset.due === 'week');
+  const weekDays = () => {
+    const sun = presetDate('week'), t = ymd(today0());
+    return [['금', shiftDay(sun, -2)], ['토', shiftDay(sun, -1)], ['일', sun]].filter(x => x[1] >= t);
+  };
   function syncDlg() {
-    const preset = dueChips.find(c => (c.dataset.due ? presetDate(c.dataset.due) : null) === st.due);
+    // '이번 주'는 금 · 토 · 일 중 하나 (이미 지난 날은 빼고 보여 줌)
+    const wk = weekDays(), inWeek = wk.some(x => x[1] === st.due);
+    const preset = (st.weekOpen && inWeek ? weekChip : null) ||
+      dueChips.find(c => c !== weekChip && (c.dataset.due ? presetDate(c.dataset.due) : null) === st.due) || (inWeek ? weekChip : undefined);
+    if (preset !== weekChip) st.weekOpen = false; else st.weekOpen = true;
     dueChips.forEach(c => c.classList.toggle('on', c === preset));
+    $('weekChips').hidden = !st.weekOpen;
+    $('weekChips').replaceChildren(...(st.weekOpen ? wk : []).map(([name, d]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip' + (d === st.due ? ' on' : '');
+      b.innerHTML = `${name}<small>${+d.slice(5, 7)}/${+d.slice(8)}</small>`;
+      b.onclick = () => { st.due = d; syncDlg(); };
+      return b;
+    }));
     const custom = !!st.due && !preset;
     $('customChip').classList.toggle('on', custom);
     $('customLabel').textContent = custom ? (() => { const d = new Date(st.due + 'T00:00:00'); return `${d.getMonth()+1}월 ${d.getDate()}일`; })() : '날짜 선택';
@@ -844,14 +867,18 @@
     syncDlg();
   };
   catChips.forEach(c => c.onclick = () => { st.cat = c.dataset.cat; syncDlg(); });
-  dueChips.forEach(c => c.onclick = () => { st.due = c.dataset.due ? presetDate(c.dataset.due) : null; syncDlg(); });
-  $('customDate').onchange = e => { st.due = e.target.value || null; syncDlg(); };
+  dueChips.forEach(c => c.onclick = () => {
+    if (c === weekChip) { st.weekOpen = true; if (!weekDays().some(x => x[1] === st.due)) st.due = presetDate('week'); }   // 처음에는 일요일, 금 · 토로 바꿀 수 있음
+    else { st.weekOpen = false; st.due = c.dataset.due ? presetDate(c.dataset.due) : null; }
+    syncDlg();
+  });
+  $('customDate').onchange = e => { st.weekOpen = false; st.due = e.target.value || null; syncDlg(); };
   $('fStar').onclick = () => { st.star = !st.star; syncDlg(); };
   $('fLong').onclick = () => { st.long = !st.long; syncDlg(); };
 
   function openDlg(it, preset = {}, kind = 'todo') {
     st.editing = it || null;
-    st.kind = it ? (it.start ? 'ev' : 'todo') : kind;
+    st.kind = it ? (it.start ? 'ev' : 'todo') : kind; st.weekOpen = false;
     const src = it || preset;
     st.due = src.due || null; st.star = !!src.star; st.long = !!src.long;
     st.cat = it ? it.cat : defaultCat();   // 새로 만들 때는 지금 보고 있는 분류
