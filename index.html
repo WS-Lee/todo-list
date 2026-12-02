@@ -633,7 +633,7 @@
   </div>
 
   <footer>
-    <span class="ver">v15</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v16</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -1305,7 +1305,7 @@
         m.textContent = [extra > 0 ? `+${extra}개 더` : '', hid ? `숨김 ${hid}` : ''].filter(Boolean).join(' · ');
         evs.append(m);
       }
-      c.onclick = () => { selDay = s; renderCal(); };
+      c.onclick = () => { selDay = s; renderCal(); showDock(); hideDock(4000); };   // 날짜를 누르면 독이 잠깐 올라옴
       cells.push(c);
     }
     $('calGrid').dataset.weeks = weeks;
