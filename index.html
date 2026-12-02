@@ -506,6 +506,69 @@
     .ev.hid{display:block;background:none;box-shadow:inset 0 0 0 1.2px var(--muted)}
     .flt button{padding:3px 8px;font-size:11px}
   }
+
+  /* ===== v13: 일정(구간) · 분류 색 · 업무 아이콘 필터 · 업데이트 알림 ===== */
+  :root{--work:#5E7391;--work-soft:#E3E9F0;--family:#B4705A;--family-soft:#F5E4DC;--home:#7F6C9C;--home-soft:#EAE4F1;--etc:#84806C;--etc-soft:#EBE8DC}
+  .ctag.home{background:var(--home-soft);color:var(--home)}
+  .ctag.family{background:var(--family-soft);color:var(--family)}
+  .ctag.etc{background:var(--etc-soft);color:var(--etc)}
+  .chip[data-cat=family].on{background:var(--family)}
+  .chip[data-cat=etc].on{background:var(--etc)}
+  .flt button{display:grid;place-items:center;width:32px;height:24px;padding:0}
+  .flt svg{width:15px;height:15px}
+  /* 목록 칸은 할 일 / 일정 중 하나를 보여 줌 */
+  #listView.evmode .tdsec,#listView:not(.evmode) .evsec{display:none}
+  .sec.collapsed .linkbtn{display:none}
+  li.evrow{padding-right:14px}
+  li.evrow .body{padding:7px 0}
+  .evrow .sub{max-width:72%}
+  .evrow .sub>span:last-child{flex:none}
+  .evmark{flex:none;width:22px;height:22px;display:grid;place-items:center}
+  .evmark::before{content:"";width:6px;height:20px;border-radius:3px;background:var(--c)}
+  .evrow.past .txt{color:var(--faint)}
+  .evrow.past .evmark::before{opacity:.4}
+  .pill.now{background:var(--c);color:#fff}
+  .dadd{display:flex;gap:10px}
+  /* 만들기 창: 모양은 같고 머리말 · 색 띠로 할 일과 일정을 구분 */
+  .dhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dlg h3{display:flex;align-items:center;gap:9px}
+  .kind{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--text);color:#F6F2E8}
+  .kind svg{width:15px;height:15px}
+  .kindsw{display:flex;background:var(--soft);border-radius:999px;padding:2px}
+  .kindsw[hidden]{display:none}
+  .kindsw button{border:none;background:none;border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted)}
+  .kindsw button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(60,48,24,.14)}
+  .dlg:not(.evmode) .f-ev,.dlg.evmode .f-todo{display:none}
+  .dlg.evmode{box-shadow:inset 0 5px 0 var(--kc)}
+  .dlg.evmode .kind{background:var(--kc)}
+  .dlg.evmode .btn.primary{background:var(--kc);box-shadow:none}
+  .dlg.evmode .title:focus{border-bottom-color:var(--kc)}
+  .range{align-items:center;flex-wrap:nowrap}
+  .range input{flex:1 1 0}
+  .range span{color:var(--faint)}
+  .field>label em{font-style:normal;letter-spacing:0;color:var(--kc);margin-left:6px}
+  /* 달력의 일정 막대 */
+  .cal .grid{--step:20px}
+  .evs{margin-top:calc(var(--ln,0) * var(--step,20px))}
+  .bar{align-self:start;min-width:0;margin:calc(var(--bt,30px) + var(--lane,0) * var(--step,20px)) 3px 0;height:17px;line-height:17px;padding:0 7px;border-radius:6px;background:var(--c);color:#fff;font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1;cursor:pointer}
+  .bar.cl{margin-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+  .bar.cr{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+  .bar.past{opacity:.5}
+  .bar.hid{background:repeating-linear-gradient(-45deg,var(--faint) 0 2px,transparent 2px 6px);opacity:.55;cursor:default}
+  .cal.dots .grid{--step:6px}
+  .cal.dots .bar{height:4px;padding:0;font-size:0;border-radius:2px;pointer-events:none}
+  @media (max-width:640px){
+    .cal .grid{--step:6px}
+    .bar{height:4px;padding:0;font-size:0;border-radius:2px;pointer-events:none;margin-left:2px;margin-right:2px}
+    li.evrow{padding-right:12px}
+    li.evrow .body{padding:6px 0}
+  }
+  /* 업데이트 알림: 위에서 조용히 내려옴 */
+  .upd{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;z-index:30;max-width:calc(100vw - 20px);transform:translate(-50%,calc(-100% - 40px));transition:transform .7s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:9px 16px 9px 13px;background:rgba(252,250,245,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--text);font-size:12.5px;white-space:nowrap;box-shadow:0 12px 30px -12px rgba(60,48,24,.4),0 0 0 1px var(--line)}
+  .upd.show{transform:translate(-50%,0)}
+  .upd i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .upd b{font-weight:500}
+  .upd span{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -515,17 +578,23 @@
       <div class="day" id="heroDay"></div>
       <div class="date" id="heroDate"></div>
       <div class="sub" id="heroSub"></div>
-      <span class="flt" id="flt" title="보여 줄 분류 고르기"><button data-flt="all">전체</button><button data-flt="home">개인</button><button data-flt="work">회사</button></span>
+      <span class="flt" id="flt"><button data-flt="work" title="업무만 보기 (다시 누르면 전체)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 13h17"/></svg></button><button data-flt="home" title="업무 빼고 보기 (다시 누르면 전체)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5l8-7 8 7M6.5 10v9h11v-9"/></svg></button></span>
     </div>
   </header>
 
   <div class="main" id="main">
   <div class="cols" id="listView">
-    <section class="sec"><h2><span>할 일<span class="n" id="nTodo"></span></span></h2><ul class="card" id="listTodo"></ul></section>
-    <section class="sec"><h2><span>장기 과제<span class="n" id="nLong"></span></span></h2><ul class="card" id="listLong"></ul></section>
-    <section class="sec donecol" id="doneSec">
+    <section class="sec tdsec"><h2><span>할 일<span class="n" id="nTodo"></span></span></h2><ul class="card" id="listTodo"></ul></section>
+    <section class="sec tdsec"><h2><span>장기 과제<span class="n" id="nLong"></span></span></h2><ul class="card" id="listLong"></ul></section>
+    <section class="sec tdsec donecol" id="doneSec">
       <h2><button class="toggle" id="doneToggle">완료<span class="n" id="nDone"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="linkbtn" id="clearDone">비우기</button></h2>
       <ul class="card" id="listDone"></ul>
+    </section>
+    <section class="sec evsec"><h2><span>진행 중<span class="n" id="nNow"></span></span></h2><ul class="card" id="listNow"></ul></section>
+    <section class="sec evsec"><h2><span>다가오는 일정<span class="n" id="nNext"></span></span></h2><ul class="card" id="listNext"></ul></section>
+    <section class="sec evsec donecol" id="pastSec">
+      <h2><button class="toggle" id="pastToggle">지난 일정<span class="n" id="nPast"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="linkbtn" id="clearPast">비우기</button></h2>
+      <ul class="card" id="listPast"></ul>
     </section>
   </div>
 
@@ -545,14 +614,14 @@
         <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
         <div class="grid" id="calGrid"></div>
       </div>
-      <section class="sec daydetail"><h2><span class="t" id="dayTitle"></span><button class="linkbtn" id="dayAdd">+ 이 날 만들기</button></h2><ul class="card" id="dayList"></ul></section>
+      <section class="sec daydetail"><h2><span class="t" id="dayTitle"></span><span class="dadd"><button class="linkbtn" id="dayAdd">+ 할 일</button><button class="linkbtn" id="dayAddEv">+ 일정</button></span></h2><ul class="card" id="dayList"></ul></section>
     </div>
   </div>
   </div>
   </div>
 
   <footer>
-    <span class="ver">v12</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v13</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -561,7 +630,8 @@
 
 <nav class="mnav">
   <div class="tabs">
-    <button data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>목록</button>
+    <button data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>할 일</button>
+    <button data-view="ev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg>일정</button>
     <button data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>달력</button>
   </div>
   <button class="plus" id="fab" title="만들기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -571,8 +641,9 @@
 <nav class="dock" id="dock">
   <button class="tile new" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><em>할 일 만들기</em></button>
   <span class="sep"></span>
-  <button class="tile sys" data-pane="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg><em>할 일 보이기</em></button>
-  <button class="tile sys" data-pane="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><em>달력 보이기</em></button>
+  <button class="tile sys" data-pane="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg><em>할 일</em></button>
+  <button class="tile sys" data-pane="ev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg><em>일정</em></button>
+  <button class="tile sys" data-pane="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><em>달력</em></button>
   <button class="tile sys" id="swapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg><em>좌우 바꾸기</em></button>
   <span class="sep"></span>
   <div id="dockApps"></div>
@@ -581,6 +652,7 @@
 </nav>
 
 <div class="toast" id="toast"></div>
+<button class="upd" id="upd"><i></i><b id="updText">새 버전으로 업데이트되었어요</b><span>눌러서 다시 시작</span></button>
 
 <dialog id="appsDlg">
   <form class="dlg" id="appsForm" autocomplete="off">
@@ -612,16 +684,25 @@
 
 <dialog id="dlg">
   <form class="dlg" id="dlgForm" autocomplete="off">
-    <h3 id="dlgHead">할 일 만들기</h3>
+    <div class="dhead">
+      <h3><span class="kind" id="dlgKind"></span><span id="dlgHead">할 일 만들기</span></h3>
+      <div class="kindsw" id="kindSw"><button type="button" data-kind="todo">할 일</button><button type="button" data-kind="ev">일정</button></div>
+    </div>
     <input class="title" id="fText" placeholder="무엇을 할까요?" enterkeyhint="done">
     <div class="field">
       <label>분류</label>
       <div class="chips">
+        <button type="button" class="chip" data-cat="work">업무</button>
+        <button type="button" class="chip" data-cat="family">가정</button>
         <button type="button" class="chip" data-cat="home">개인</button>
-        <button type="button" class="chip" data-cat="work">회사</button>
+        <button type="button" class="chip" data-cat="etc">기타</button>
       </div>
     </div>
-    <div class="field">
+    <div class="field f-ev">
+      <label>기간<em id="evDays"></em></label>
+      <div class="mailf range"><input type="date" id="fStart"><span>~</span><input type="date" id="fEnd"></div>
+    </div>
+    <div class="field f-todo">
       <label>기한</label>
       <div class="chips" id="dueChips">
         <button type="button" class="chip" data-due="">없음</button>
@@ -631,14 +712,14 @@
         <span class="chip" id="customChip"><span id="customLabel">날짜 선택</span><input type="date" id="customDate"></span>
       </div>
     </div>
-    <div class="field">
+    <div class="field f-todo">
       <label>구분</label>
       <div class="chips">
         <button type="button" class="chip star" id="fStar">★ 중요</button>
         <button type="button" class="chip long" id="fLong">장기 과제</button>
       </div>
     </div>
-    <div class="field">
+    <div class="field f-todo">
       <label>관련 메일 (선택)</label>
       <div class="mailf">
         <input type="text" id="fFrom" placeholder="보낸 사람">
@@ -662,17 +743,32 @@
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); markSaved(); } catch (e) {} };
 
-  // ---------- 분류 (개인 / 회사) 와 필터 ----------
-  const CATS = { home: '개인', work: '회사' };
-  const normCat = list => list.forEach(i => { if (!CATS[i.cat]) i.cat = 'work'; });   // 분류가 없던 예전 항목은 회사로
+  // ---------- 분류와 필터 ----------
+  const CATS = { work: '업무', family: '가정', home: '개인', etc: '기타' };
+  const CAT_IDS = Object.keys(CATS);
+  const normCat = list => list.forEach(i => { if (!CATS[i.cat]) i.cat = 'work'; });   // 분류가 없던 예전 항목은 업무로
   normCat(items);
+  // 필터: all = 전부, work = 업무만, home = 업무 빼고
   let filter = 'all', lastCat = 'work';
   try {
-    const f = localStorage.getItem(KEY + '-filter'); if (CATS[f]) filter = f;
+    const f = localStorage.getItem(KEY + '-filter'); if (f === 'work' || f === 'home') filter = f;
     const c = localStorage.getItem(KEY + '-cat'); if (CATS[c]) lastCat = c;
   } catch (e) {}
-  const seen = i => filter === 'all' || i.cat === filter;
-  const hidName = () => CATS[filter === 'home' ? 'work' : 'home'];
+  const seen = i => filter === 'all' || (filter === 'work') === (i.cat === 'work');
+  const hidName = () => (filter === 'work' ? '업무 외' : '업무');
+  const defaultCat = () => (filter === 'work' ? 'work' : filter === 'home' && lastCat === 'work' ? 'home' : lastCat);
+  const nextCat = c => CAT_IDS[(CAT_IDS.indexOf(c) + 1) % CAT_IDS.length];
+
+  // ---------- 일정 (시작일 ~ 끝나는 날) ----------
+  let events = [];
+  try { events = JSON.parse(localStorage.getItem(KEY + '-events')) || []; } catch (e) { events = []; }
+  normCat(events);
+  const saveEv = () => { try { localStorage.setItem(KEY + '-events', JSON.stringify(events)); markSaved(); } catch (e) {} };
+  const commitEv = () => { saveEv(); render(); };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+  const mdText = x => { const d = new Date(x + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  const rangeText = e => (e.start === e.end ? `${mdText(e.start)} (${WD[dowOf(e.start)]})` : `${mdText(e.start)}–${mdText(e.end)} · ${daysBetween(e.start, e.end) + 1}일`);
 
   // ---------- 날짜 도우미 ----------
   const pad = n => String(n).padStart(2, '0');
@@ -707,7 +803,10 @@
 
   // ---------- 만들기 / 수정 창 ----------
   const dlg = $('dlg');
-  const st = { editing: null, due: null, star: false, long: false, cat: 'work' };
+  const st = { editing: null, kind: 'todo', due: null, star: false, long: false, cat: 'work' };
+  const kindBtns = [...document.querySelectorAll('[data-kind]')];
+  const KIND_ICON = { todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>', ev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg>' };
+  let evLen = 0;   // 일정 길이(일). 시작일을 바꾸면 끝나는 날도 같이 움직임
   const catChips = [...document.querySelectorAll('[data-cat]')];
   const dueChips = [...document.querySelectorAll('[data-due]')];
   function syncDlg() {
@@ -719,23 +818,50 @@
     $('fStar').classList.toggle('on', st.star);
     $('fLong').classList.toggle('on', st.long);
     catChips.forEach(c => c.classList.toggle('on', c.dataset.cat === st.cat));
+    // 할 일 창과 일정 창은 모양은 같고, 머리말 · 색 띠 · 날짜 칸이 다름
+    const ev = st.kind === 'ev', f = $('dlgForm');
+    f.classList.toggle('evmode', ev);
+    f.style.setProperty('--kc', `var(--${st.cat})`);
+    $('dlgKind').innerHTML = KIND_ICON[st.kind];
+    $('dlgHead').textContent = (ev ? '일정' : '할 일') + (st.editing ? ' 수정' : ' 만들기');
+    $('fText').placeholder = ev ? '어떤 일정인가요?' : '무엇을 할까요?';
+    $('kindSw').hidden = !!st.editing;
+    kindBtns.forEach(b => b.classList.toggle('on', b.dataset.kind === st.kind));
+    const a = $('fStart').value, b = $('fEnd').value;
+    $('fEnd').min = a;
+    $('evDays').textContent = a && b && b >= a ? (a === b ? '하루' : `${daysBetween(a, b) + 1}일간`) : '';
   }
+  kindBtns.forEach(b => b.onclick = () => {
+    st.kind = b.dataset.kind;
+    if (st.kind === 'ev' && st.due) { $('fStart').value = st.due; $('fEnd').value = shiftDay(st.due, evLen); }
+    syncDlg();
+  });
+  $('fStart').onchange = () => { const a = $('fStart').value; if (a) $('fEnd').value = shiftDay(a, evLen); syncDlg(); };
+  $('fEnd').onchange = () => {
+    const a = $('fStart').value;
+    if (a && $('fEnd').value && $('fEnd').value < a) $('fEnd').value = a;
+    evLen = a && $('fEnd').value ? daysBetween(a, $('fEnd').value) : 0;
+    syncDlg();
+  };
   catChips.forEach(c => c.onclick = () => { st.cat = c.dataset.cat; syncDlg(); });
   dueChips.forEach(c => c.onclick = () => { st.due = c.dataset.due ? presetDate(c.dataset.due) : null; syncDlg(); });
   $('customDate').onchange = e => { st.due = e.target.value || null; syncDlg(); };
   $('fStar').onclick = () => { st.star = !st.star; syncDlg(); };
   $('fLong').onclick = () => { st.long = !st.long; syncDlg(); };
 
-  function openDlg(it, preset = {}) {
+  function openDlg(it, preset = {}, kind = 'todo') {
     st.editing = it || null;
+    st.kind = it ? (it.start ? 'ev' : 'todo') : kind;
     const src = it || preset;
     st.due = src.due || null; st.star = !!src.star; st.long = !!src.long;
-    st.cat = it ? it.cat : (filter !== 'all' ? filter : lastCat);   // 새로 만들 때는 지금 보고 있는 분류
+    st.cat = it ? it.cat : defaultCat();   // 새로 만들 때는 지금 보고 있는 분류
+    const a = src.start || src.due || ymd(new Date());
+    $('fStart').value = a; $('fEnd').value = src.end && src.end >= a ? src.end : a;
+    evLen = daysBetween(a, $('fEnd').value);
     $('fText').value = it ? it.text : '';
     $('fFrom').value = it?.mail?.from || '';
     $('fMailDate').value = it?.mail?.date || '';
     $('customDate').value = st.due || '';
-    $('dlgHead').textContent = it ? '할 일 수정' : '할 일 만들기';
     $('fSubmit').textContent = it ? '저장' : '만들기';
     $('fDelete').hidden = !it;
     syncDlg();
@@ -747,22 +873,39 @@
   dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); }); // 바깥 누르면 닫기
   $('fMailDate').onfocus = () => { if (!$('fMailDate').value && $('fFrom').value.trim()) $('fMailDate').value = ymd(new Date()); };
   $('fDelete').onclick = () => {
-    if (st.editing && confirm('이 할 일을 삭제할까요?')) { items = items.filter(x => x !== st.editing); commit(); closeDlg(); }
+    if (!st.editing) return;
+    if (st.kind === 'ev') { if (confirm('이 일정을 삭제할까요?')) { events = events.filter(x => x !== st.editing); commitEv(); closeDlg(); } }
+    else if (confirm('이 할 일을 삭제할까요?')) { items = items.filter(x => x !== st.editing); commit(); closeDlg(); }
   };
   $('dlgForm').onsubmit = e => {
     e.preventDefault();
     const text = $('fText').value.trim();
     if (!text) { $('fText').focus(); return; }
-    const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
-    const data = { text, due: st.due, star: st.star, long: st.long, cat: st.cat, mail: from || md ? { from, date: md } : null };
-    if (st.editing) Object.assign(st.editing, data);
-    else items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), done: false, created: Date.now(), doneAt: null, ...data });
     lastCat = st.cat; try { localStorage.setItem(KEY + '-cat', lastCat); } catch (e) {}
-    commit(); closeDlg();
-    if (filter !== 'all' && st.cat !== filter) toast(`${CATS[st.cat]}${st.cat === 'home' ? '으로' : '로'} 저장했어요 · 지금은 숨겨져 있어요`);
+    if (st.kind === 'ev') {
+      const a = $('fStart').value; let b = $('fEnd').value || a;
+      if (!a) { $('fStart').focus(); return; }
+      if (b < a) b = a;
+      const data = { text, start: a, end: b, cat: st.cat };
+      if (st.editing) Object.assign(st.editing, data);
+      else events.push({ id: newId(), created: Date.now(), ...data });
+      commitEv();
+    } else {
+      const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
+      const data = { text, due: st.due, star: st.star, long: st.long, cat: st.cat, mail: from || md ? { from, date: md } : null };
+      if (st.editing) Object.assign(st.editing, data);
+      else items.push({ id: newId(), done: false, created: Date.now(), doneAt: null, ...data });
+      commit();
+    }
+    closeDlg();
+    if (!seen({ cat: st.cat })) toast(`${CATS[st.cat]} 분류로 저장했어요 · 지금은 숨겨져 있어요`);
   };
-  // 달력 화면에서는 선택한 날짜를 기한으로 미리 넣어 둠
-  $('newBtn').onclick = $('fab').onclick = () => openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
+  // ＋ 버튼: 일정 목록을 보고 있으면 일정을, 아니면 할 일을 만듦 (창 안에서 바꿀 수도 있음)
+  $('newBtn').onclick = $('fab').onclick = () => {
+    const listOn = phone.matches ? mview === 'list' : show.list;
+    if (listOn && lmode === 'ev') openDlg(null, {}, 'ev');
+    else openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
+  };
 
   // ---------- 목록 ----------
   const ICON = {
@@ -775,6 +918,32 @@
     (a.due && b.due ? a.due.localeCompare(b.due) : 0) ||
     (a.created - b.created);
 
+  // 분류 표시. 누르면 다음 분류로 바뀜 (업무만 볼 때는 모두 업무라 생략)
+  function catTag(it, done) {
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'ctag ' + it.cat; c.textContent = CATS[it.cat]; c.title = '눌러서 분류 바꾸기';
+    c.onclick = e => { e.stopPropagation(); it.cat = nextCat(it.cat); done(); };
+    return c;
+  }
+  // 일정 한 줄: 체크 대신 분류 색 막대 (색이 분류를 알려 주므로 분류 표시는 생략)
+  function evRow(e) {
+    const t0 = ymd(new Date()), past = e.end < t0, on = !past && e.start <= t0;
+    const li = document.createElement('li');
+    li.className = 'evrow' + (past ? ' past' : '');
+    li.style.setProperty('--c', `var(--${e.cat})`);
+    li.innerHTML = '<span class="evmark"></span><div class="body"><div class="txt"></div><div class="sub"></div></div>';
+    li.querySelector('.txt').textContent = e.text;
+    li.querySelector('.body').title = e.text;
+    const sub = li.querySelector('.sub');
+    if (!past) {
+      const p = document.createElement('span');
+      p.className = 'pill ' + (on ? 'now' : dueClass(e.start)); p.textContent = on ? '진행 중' : dueLabel(e.start); sub.append(p);
+    }
+    const r = document.createElement('span'); r.textContent = rangeText(e); sub.append(r);
+    li.querySelector('.body').onclick = () => openDlg(e);
+    return li;
+  }
+
   function row(it) {
     const li = document.createElement('li');
     li.className = (it.done ? 'done ' : '') + (it.star && !it.done ? 'pri' : '');
@@ -785,12 +954,7 @@
     li.querySelector('.txt').textContent = it.text;
     li.querySelector('.body').title = it.text;
     const sub = li.querySelector('.sub');
-    if (filter === 'all') {   // 전체를 볼 때만 분류 표시. 누르면 개인/회사가 바뀜
-      const c = document.createElement('button');
-      c.type = 'button'; c.className = 'ctag ' + it.cat; c.textContent = CATS[it.cat]; c.title = '눌러서 개인 / 회사 바꾸기';
-      c.onclick = e => { e.stopPropagation(); it.cat = it.cat === 'home' ? 'work' : 'home'; commit(); };
-      sub.append(c);
-    }
+    if (filter !== 'work') sub.append(catTag(it, commit));
     if (it.due && !it.done) {
       const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
     }
@@ -803,7 +967,7 @@
 
   // hid = 필터로 숨긴 개수. 내용은 전혀 보여 주지 않고 몇 개 있다는 것만 알림
   function fill(ul, list, emptyMsg, hid = 0) {
-    const kids = list.map(row);
+    const kids = list.map(x => (x.start ? evRow(x) : row(x)));
     if (hid) kids.push(Object.assign(document.createElement('div'), { className: 'hidrow', textContent: `${hidName()} ${hid}개 숨김` }));
     else if (!kids.length) kids.push(Object.assign(document.createElement('div'), { className: 'empty', textContent: emptyMsg }));
     ul.replaceChildren(...kids);
@@ -820,6 +984,20 @@
     $('nLong').textContent = long.length || '';
     $('nDone').textContent = done.length || '';
     $('clearDone').style.visibility = done.length ? 'visible' : 'hidden';
+
+    // 일정 목록: 진행 중 · 다가오는 · 지난
+    const t0 = ymd(new Date()), byStart = (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end);
+    const grp = e => (e.end < t0 ? 'past' : e.start <= t0 ? 'now' : 'next');
+    const G = { now: [], next: [], past: [] }, H = { now: 0, next: 0, past: 0 };
+    events.forEach(e => { if (seen(e)) G[grp(e)].push(e); else H[grp(e)]++; });
+    G.now.sort(byStart); G.next.sort(byStart); G.past.sort((a, b) => b.end.localeCompare(a.end));
+    fill($('listNow'), G.now, '진행 중인 일정이 없어요', H.now);
+    fill($('listNext'), G.next, '다가오는 일정이 없어요', H.next);
+    fill($('listPast'), G.past, '지난 일정이 없어요', H.past);
+    $('nNow').textContent = G.now.length || '';
+    $('nNext').textContent = G.next.length || '';
+    $('nPast').textContent = G.past.length || '';
+    $('clearPast').style.visibility = G.past.length ? 'visible' : 'hidden';
 
     // 머리말: 오늘 날짜와 남은 일
     const t = new Date(), th = holidayOf(ymd(t));
@@ -892,15 +1070,15 @@
   // 폰: 한 번에 하나(mview)
   const phone = matchMedia('(max-width:640px)');
   const mainEl = $('main'), sp = $('splitter');
-  let show = { list: true, cal: true }, swapped = false, split = {}, mview = 'list';
+  let show = { list: true, cal: true }, swapped = false, split = {}, mview = 'list', lmode = 'todo';   // lmode: 목록 칸에 할 일(todo) / 일정(ev)
   try {
     const L = JSON.parse(localStorage.getItem(KEY + '-layout')) || {};
     if (L.list === false && L.cal !== false) show.list = false;
     if (L.cal === false && L.list !== false) show.cal = false;
-    swapped = !!L.swapped; split = L.split || {};
+    swapped = !!L.swapped; split = L.split || {}; if (L.lmode === 'ev') lmode = 'ev';
     const old = +localStorage.getItem(KEY + '-split'); if (old && !split.h) split.h = old;
   } catch (e) {}
-  const saveLayout = () => { try { localStorage.setItem(KEY + '-layout', JSON.stringify({ ...show, swapped, split })); } catch (e) {} };
+  const saveLayout = () => { try { localStorage.setItem(KEY + '-layout', JSON.stringify({ ...show, swapped, split, lmode })); } catch (e) {} };
   const vis = p => (phone.matches ? mview === p : show[p]);
   const now = new Date();
   let calY = now.getFullYear(), calM = now.getMonth();
@@ -930,16 +1108,34 @@
     return size;
   }
   function applyView() {
-    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === mview));
-    document.querySelectorAll('[data-pane]').forEach(b => b.classList.toggle('on', show[b.dataset.pane]));
+    const cur = mview === 'cal' ? 'cal' : lmode === 'ev' ? 'ev' : 'list';
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === cur));
+    document.querySelectorAll('[data-pane]').forEach(b => {
+      const p = b.dataset.pane;
+      b.classList.toggle('on', p === 'cal' ? show.cal : show.list && (p === 'ev') === (lmode === 'ev'));
+    });
+    $('listView').classList.toggle('evmode', lmode === 'ev');
+    $('newBtn').querySelector('em').textContent = lmode === 'ev' && show.list ? '일정 만들기' : '할 일 만들기';
     $('listView').hidden = !vis('list');
     $('rightPane').hidden = !vis('cal');
     layout();
     renderCal();
   }
   phone.addEventListener('change', () => { applyView(); render(); });
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { mview = b.dataset.view; applyView(); scrollTo(0, 0); });
-  document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => togglePane(b.dataset.pane));
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    const v = b.dataset.view;
+    if (v === 'cal') mview = 'cal';
+    else { mview = 'list'; lmode = v === 'ev' ? 'ev' : 'todo'; saveLayout(); }
+    applyView(); scrollTo(0, 0);
+  });
+  // 독: 할 일 · 일정은 같은 칸을 번갈아 쓰고, 이미 보고 있는 것을 누르면 그 칸을 끔
+  document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => {
+    const p = b.dataset.pane;
+    if (p === 'cal') return togglePane('cal');
+    const m = p === 'ev' ? 'ev' : 'todo';
+    if (show.list && lmode === m) return togglePane('list');
+    lmode = m; show.list = true; saveLayout(); applyView();
+  });
   $('swapBtn').onclick = () => { show.list = show.cal = true; swapped = !swapped; saveLayout(); applyView(); };
   new ResizeObserver(() => layout()).observe(mainEl);
 
@@ -966,13 +1162,17 @@
     const g = $('calGrid'), box = g.parentElement;
     let n = 3, dots = false;
     if (!phone.matches && g.children.length && g.clientHeight) {
-      const h = g.clientHeight / (g.children.length / 7), w = g.clientWidth / 7;
+      const h = g.clientHeight / (+g.dataset.weeks || 6), w = g.clientWidth / 7;
       n = Math.min(5, Math.floor((h - 46) / 21));
       dots = n < 1 || w < 62;
       if (dots) n = 3;
     }
+    const was = box.classList.contains('dots');
     box.classList.toggle('dots', dots);
-    if (n !== calMax && !fitting) { calMax = n; fitting = true; renderCal(); fitting = false; }
+    if ((n !== calMax || was !== dots) && !fitting) { calMax = n; fitting = true; renderCal(); fitting = false; }
+    // 일정 막대가 날짜 숫자 바로 아래에서 시작하도록 위치를 잼
+    const c0 = g.querySelector('.cell');
+    if (c0) g.style.setProperty('--bt', Math.round(c0.querySelector('.dnum').getBoundingClientRect().bottom - c0.getBoundingClientRect().top + (parseFloat(getComputedStyle(c0).rowGap) || 3)) + 'px');
   }
   new ResizeObserver(() => fitCal()).observe($('calGrid'));
   const moveMonth = n => { const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); };
@@ -980,6 +1180,7 @@
   $('calNext').onclick = () => moveMonth(1);
   $('calToday').onclick = () => { const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); selDay = ymd(d); renderCal(); };
   $('dayAdd').onclick = () => openDlg(null, { due: selDay });
+  $('dayAddEv').onclick = () => openDlg(null, { start: selDay }, 'ev');
 
   function renderCal() {
     if (!vis('cal')) return;
@@ -989,16 +1190,50 @@
     const daysIn = new Date(calY, calM + 1, 0).getDate();
     const weeks = Math.ceil((first.getDay() + daysIn) / 7);
     const todayS = ymd(new Date());
-    const byDate = {}, hidBy = {};   // hidBy = 필터로 숨긴 할 일 수 (날짜별)
+    const byDate = {}, hidBy = {}, hidDay = {};   // hidBy = 칸에 적을 숨김 수, hidDay = 그날 숨긴 할 일 수
     items.filter(i => i.due).forEach(i => {
       if (seen(i)) (byDate[i.due] = byDate[i.due] || []).push(i);
-      else hidBy[i.due] = (hidBy[i.due] || 0) + 1;
+      else { hidBy[i.due] = (hidBy[i.due] || 0) + 1; hidDay[i.due] = (hidDay[i.due] || 0) + 1; }
     });
+
+    // 일정 막대: 주마다 서로 겹치지 않게 줄(lane)을 정함. 숨긴 일정은 글자 없는 빗금 막대
+    const small = phone.matches || $('calGrid').parentElement.classList.contains('dots');
+    const cap = small ? 3 : calMax;
+    const gs = ymd(start), lanesAt = {}, moreAt = {}, bars = [];
+    for (let w = 0; w < weeks; w++) {
+      const ws = shiftDay(gs, w * 7), we = shiftDay(ws, 6), occ = [];
+      events.filter(e => e.start <= we && e.end >= ws)
+        .sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end))
+        .forEach(e => {
+          const c1 = e.start < ws ? 0 : daysBetween(ws, e.start), c2 = e.end > we ? 6 : daysBetween(ws, e.end);
+          let lane = 0;
+          while (occ[lane] && occ[lane].slice(c1, c2 + 1).some(Boolean)) lane++;
+          const over = lane >= cap, on = seen(e);
+          for (let c = c1; c <= c2; c++) {
+            const d = shiftDay(ws, c);
+            if (over) { const m = on ? moreAt : hidBy; m[d] = (m[d] || 0) + 1; }
+            else lanesAt[d] = Math.max(lanesAt[d] || 0, lane + 1);
+          }
+          if (over) return;
+          (occ[lane] = occ[lane] || Array(7).fill(false)).fill(true, c1, c2 + 1);
+          const b = document.createElement('div');
+          b.className = 'bar' + (e.start < ws ? ' cl' : '') + (e.end > we ? ' cr' : '') + (on ? '' : ' hid') + (e.end < todayS ? ' past' : '');
+          b.style.gridRow = w + 1; b.style.gridColumn = `${c1 + 1} / ${c2 + 2}`;
+          b.style.setProperty('--lane', lane);
+          if (on) {
+            b.style.setProperty('--c', `var(--${e.cat})`);
+            b.textContent = e.text; b.title = `${e.text} · ${rangeText(e)}`;
+            b.onclick = x => { x.stopPropagation(); openDlg(e); };
+          } else b.title = '숨긴 일정';
+          bars.push(b);
+        });
+    }
     const cells = [];
     for (let k = 0; k < weeks * 7; k++) {
       const d = new Date(start); d.setDate(start.getDate() + k);
       const s = ymd(d), hol = holidayOf(s);
       const c = document.createElement('div');
+      c.style.gridRow = Math.floor(k / 7) + 1; c.style.gridColumn = k % 7 + 1;
       c.className = 'cell' + (d.getMonth() !== calM ? ' out' : '') + (s === todayS ? ' today' : '') +
         (d.getDay() === 0 ? ' sun' : d.getDay() === 6 ? ' sat' : '') + (hol ? ' hol' : '') + (selDay === s ? ' sel' : '');
       const head = document.createElement('div'); head.className = 'dnum';
@@ -1006,8 +1241,9 @@
       if (hol) { const h = document.createElement('span'); h.className = 'hname'; h.textContent = hol; head.append(h); }
       c.append(head);
       const list = (byDate[s] || []).sort((a, b) => (a.done - b.done) || byPriority(a, b));
-      const MAX = calMax;
+      const lanes = lanesAt[s] || 0, MAX = small ? calMax : Math.max(0, calMax - lanes);   // 막대가 차지한 줄만큼 할 일을 덜 보여 줌
       const evs = document.createElement('div'); evs.className = 'evs'; c.append(evs);
+      evs.style.setProperty('--ln', lanes);
       list.slice(0, MAX).forEach(it => {
         const e = document.createElement('div');
         e.className = 'ev' + (it.done ? ' done' : it.star ? ' pri' : it.long ? ' long' : '');
@@ -1015,7 +1251,7 @@
         e.title = it.text;
         evs.append(e);
       });
-      const extra = list.length - MAX, hid = hidBy[s] || 0;
+      const extra = Math.max(0, list.length - MAX) + (moreAt[s] || 0), hid = hidBy[s] || 0;
       if (hid) {   // 칸이 작아 점으로 보일 때 쓰는 빈 점
         const h = document.createElement('div'); h.className = 'ev hid'; h.title = `숨김 ${hid}개`;
         evs.append(h);
@@ -1028,14 +1264,19 @@
       c.onclick = () => { selDay = s; renderCal(); };
       cells.push(c);
     }
-    $('calGrid').replaceChildren(...cells);
+    $('calGrid').dataset.weeks = weeks;
+    $('calGrid').replaceChildren(...cells, ...bars);
 
     // 선택한 날의 할 일
     const sd = new Date(selDay + 'T00:00:00'), sh = holidayOf(selDay);
     $('dayTitle').textContent = `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})`;
     if (sh) { const h = document.createElement('span'); h.className = 'hn'; h.textContent = sh; $('dayTitle').append(h); }
-    const dayItems = (byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b));
-    fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요', hidBy[selDay] || 0);
+    const dayEv = events.filter(e => e.start <= selDay && e.end >= selDay);
+    const dayItems = [
+      ...dayEv.filter(seen).sort((a, b) => a.start.localeCompare(b.start)),
+      ...(byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b)),
+    ];
+    fill($('dayList'), dayItems, '이 날은 일정과 할 일이 없어요', (hidDay[selDay] || 0) + dayEv.filter(e => !seen(e)).length);
     fitCal();
   }
 
@@ -1225,19 +1466,24 @@
   // 완료 목록 접기 (폰에서는 처음에 접혀 있음)
   let doneOpen = innerWidth > 640;
   try { const v = localStorage.getItem(KEY + '-done'); if (v !== null) doneOpen = v === '1'; } catch (e) {}
-  const syncDone = () => $('doneSec').classList.toggle('collapsed', !doneOpen);
-  $('doneToggle').onclick = () => { doneOpen = !doneOpen; try { localStorage.setItem(KEY + '-done', doneOpen ? '1' : '0'); } catch (e) {} syncDone(); };
+  const syncDone = () => ['doneSec', 'pastSec'].forEach(id => $(id).classList.toggle('collapsed', !doneOpen));
+  $('doneToggle').onclick = $('pastToggle').onclick = () => { doneOpen = !doneOpen; try { localStorage.setItem(KEY + '-done', doneOpen ? '1' : '0'); } catch (e) {} syncDone(); };
   syncDone();
 
   $('clearDone').onclick = () => {
     // 필터로 숨긴 완료 항목은 지우지 않음
-    const what = filter === 'all' ? '완료한 항목' : `완료한 ${CATS[filter]} 항목`;
+    const what = filter === 'all' ? '완료한 항목' : filter === 'work' ? '완료한 업무 항목' : '업무가 아닌 완료 항목';
     if (confirm(`${what}을 모두 삭제할까요?`)) { items = items.filter(i => !(i.done && seen(i))); commit(); }
+  };
+
+  $('clearPast').onclick = () => {
+    const t0 = ymd(new Date());
+    if (confirm('지난 일정을 모두 삭제할까요?')) { events = events.filter(e => !(e.end < t0 && seen(e))); commitEv(); }
   };
 
   // ---------- 백업 ----------
   $('exportBtn').onclick = () => {
-    const blob = new Blob([JSON.stringify({ items, apps }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ items, events, apps }, null, 2)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `todo-backup-${ymd(new Date())}.json` });
     a.click(); URL.revokeObjectURL(a.href);
   };
@@ -1248,8 +1494,10 @@
       const data = JSON.parse(await f.text());
       const list = Array.isArray(data) ? data : data.items;   // 예전 백업(목록만)도 읽음
       if (!Array.isArray(list)) throw 0;
-      if (confirm(`${list.length}개 항목으로 현재 목록을 바꿀까요?`)) {
+      const evs = Array.isArray(data.events) ? data.events.filter(e => e && e.start && e.end) : null;   // 일정이 없는 예전 백업이면 일정은 그대로 둠
+      if (confirm(`할 일 ${list.length}개${evs ? `, 일정 ${evs.length}개` : ''}로 현재 내용을 바꿀까요?`)) {
         items = list; normCat(items);
+        if (evs) { events = evs; normCat(events); saveEv(); }
         if (Array.isArray(data.apps)) { apps = data.apps.map(a => CAT[a.id] || a); saveApps(); renderApps(); }
         commit();
       }
@@ -1261,11 +1509,11 @@
   setInterval(render, 60 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
-  // 필터 고르기 (전체 / 개인 / 회사)
+  // 필터: 서류가방 = 업무만, 집 = 업무 빼고. 켜진 것을 다시 누르면 전체
   const fltBtns = [...document.querySelectorAll('[data-flt]')];
   const syncFlt = () => fltBtns.forEach(b => b.classList.toggle('on', b.dataset.flt === filter));
   fltBtns.forEach(b => b.onclick = () => {
-    filter = b.dataset.flt;
+    filter = filter === b.dataset.flt ? 'all' : b.dataset.flt;
     try { localStorage.setItem(KEY + '-filter', filter); } catch (e) {}
     syncFlt(); render();
   });
@@ -1281,12 +1529,17 @@
       // 앱을 다시 볼 때마다 새 버전이 있는지 확인
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
-    // 새 버전이 설치되면 한 번 자동으로 새로고침
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    // 새 버전이 설치되면 위에서 알림이 내려오고, 누르면 다시 시작
+    navigator.serviceWorker.addEventListener('controllerchange', async () => {
+      if (!hadController) return;
+      try {
+        const v = (await caches.keys()).map(k => (/^todo-(v\d+)$/.exec(k) || [])[1]).filter(Boolean).pop();
+        if (v) $('updText').textContent = `새 버전(${v})으로 업데이트되었어요`;
+      } catch (e) {}
+      $('upd').classList.add('show');
     });
   }
+  $('upd').onclick = () => location.reload();
 })();
 </script>
 </body>
