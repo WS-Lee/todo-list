@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 저장해 둠.
 // 앱을 고친 뒤에는 VERSION 을 올려야 새 버전이 받아짐.
-const VERSION = 'todo-v11';
+const VERSION = 'todo-v12';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', e => {

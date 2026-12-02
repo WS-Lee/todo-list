@@ -483,6 +483,29 @@
     .tile[data-pane]:not(.on){color:var(--faint)}
     .toast{bottom:40px}
   }
+
+  /* ===== v12: 개인 / 회사 분류와 필터 ===== */
+  :root{--home:#A0705F;--home-soft:#F3E4DD;--work:#5E7391;--work-soft:#E3E9F0}
+  .hero .sub{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .flt{flex:none;align-self:center;display:inline-flex;background:var(--soft);border-radius:999px;padding:2px}
+  .flt button{border:none;background:none;border-radius:999px;padding:3px 10px;font-size:11.5px;color:var(--muted);white-space:nowrap;transition:all .15s}
+  .flt button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(60,48,24,.14)}
+  .flt button.on[data-flt=home]{background:var(--home);color:#fff}
+  .flt button.on[data-flt=work]{background:var(--work);color:#fff}
+  .ctag{flex:none;border:none;font-size:10.5px;font-weight:500;line-height:1.5;padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .ctag.home{background:var(--home-soft);color:var(--home)}
+  .ctag.work{background:var(--work-soft);color:var(--work)}
+  li.done .ctag{opacity:.55}
+  .chip[data-cat=home].on{background:var(--home)}
+  .chip[data-cat=work].on{background:var(--work)}
+  .hidrow{font-size:11.5px;color:var(--faint);padding:8px 16px;text-align:center;border-top:1px dashed var(--line);letter-spacing:.02em}
+  .hidrow:first-child{border-top:none;padding:14px 16px}
+  .ev.hid{display:none}
+  .cal.dots .ev.hid{display:block;background:none;box-shadow:inset 0 0 0 1.2px var(--muted)}
+  @media (max-width:640px){
+    .ev.hid{display:block;background:none;box-shadow:inset 0 0 0 1.2px var(--muted)}
+    .flt button{padding:3px 8px;font-size:11px}
+  }
 </style>
 </head>
 <body>
@@ -492,6 +515,7 @@
       <div class="day" id="heroDay"></div>
       <div class="date" id="heroDate"></div>
       <div class="sub" id="heroSub"></div>
+      <span class="flt" id="flt" title="보여 줄 분류 고르기"><button data-flt="all">전체</button><button data-flt="home">개인</button><button data-flt="work">회사</button></span>
     </div>
   </header>
 
@@ -528,7 +552,7 @@
   </div>
 
   <footer>
-    <span class="ver">v11</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v12</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -591,6 +615,13 @@
     <h3 id="dlgHead">할 일 만들기</h3>
     <input class="title" id="fText" placeholder="무엇을 할까요?" enterkeyhint="done">
     <div class="field">
+      <label>분류</label>
+      <div class="chips">
+        <button type="button" class="chip" data-cat="home">개인</button>
+        <button type="button" class="chip" data-cat="work">회사</button>
+      </div>
+    </div>
+    <div class="field">
       <label>기한</label>
       <div class="chips" id="dueChips">
         <button type="button" class="chip" data-due="">없음</button>
@@ -631,6 +662,18 @@
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); markSaved(); } catch (e) {} };
 
+  // ---------- 분류 (개인 / 회사) 와 필터 ----------
+  const CATS = { home: '개인', work: '회사' };
+  const normCat = list => list.forEach(i => { if (!CATS[i.cat]) i.cat = 'work'; });   // 분류가 없던 예전 항목은 회사로
+  normCat(items);
+  let filter = 'all', lastCat = 'work';
+  try {
+    const f = localStorage.getItem(KEY + '-filter'); if (CATS[f]) filter = f;
+    const c = localStorage.getItem(KEY + '-cat'); if (CATS[c]) lastCat = c;
+  } catch (e) {}
+  const seen = i => filter === 'all' || i.cat === filter;
+  const hidName = () => CATS[filter === 'home' ? 'work' : 'home'];
+
   // ---------- 날짜 도우미 ----------
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -664,7 +707,8 @@
 
   // ---------- 만들기 / 수정 창 ----------
   const dlg = $('dlg');
-  const st = { editing: null, due: null, star: false, long: false };
+  const st = { editing: null, due: null, star: false, long: false, cat: 'work' };
+  const catChips = [...document.querySelectorAll('[data-cat]')];
   const dueChips = [...document.querySelectorAll('[data-due]')];
   function syncDlg() {
     const preset = dueChips.find(c => (c.dataset.due ? presetDate(c.dataset.due) : null) === st.due);
@@ -674,7 +718,9 @@
     $('customLabel').textContent = custom ? (() => { const d = new Date(st.due + 'T00:00:00'); return `${d.getMonth()+1}월 ${d.getDate()}일`; })() : '날짜 선택';
     $('fStar').classList.toggle('on', st.star);
     $('fLong').classList.toggle('on', st.long);
+    catChips.forEach(c => c.classList.toggle('on', c.dataset.cat === st.cat));
   }
+  catChips.forEach(c => c.onclick = () => { st.cat = c.dataset.cat; syncDlg(); });
   dueChips.forEach(c => c.onclick = () => { st.due = c.dataset.due ? presetDate(c.dataset.due) : null; syncDlg(); });
   $('customDate').onchange = e => { st.due = e.target.value || null; syncDlg(); };
   $('fStar').onclick = () => { st.star = !st.star; syncDlg(); };
@@ -684,6 +730,7 @@
     st.editing = it || null;
     const src = it || preset;
     st.due = src.due || null; st.star = !!src.star; st.long = !!src.long;
+    st.cat = it ? it.cat : (filter !== 'all' ? filter : lastCat);   // 새로 만들 때는 지금 보고 있는 분류
     $('fText').value = it ? it.text : '';
     $('fFrom').value = it?.mail?.from || '';
     $('fMailDate').value = it?.mail?.date || '';
@@ -707,10 +754,12 @@
     const text = $('fText').value.trim();
     if (!text) { $('fText').focus(); return; }
     const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
-    const data = { text, due: st.due, star: st.star, long: st.long, mail: from || md ? { from, date: md } : null };
+    const data = { text, due: st.due, star: st.star, long: st.long, cat: st.cat, mail: from || md ? { from, date: md } : null };
     if (st.editing) Object.assign(st.editing, data);
     else items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), done: false, created: Date.now(), doneAt: null, ...data });
+    lastCat = st.cat; try { localStorage.setItem(KEY + '-cat', lastCat); } catch (e) {}
     commit(); closeDlg();
+    if (filter !== 'all' && st.cat !== filter) toast(`${CATS[st.cat]}${st.cat === 'home' ? '으로' : '로'} 저장했어요 · 지금은 숨겨져 있어요`);
   };
   // 달력 화면에서는 선택한 날짜를 기한으로 미리 넣어 둠
   $('newBtn').onclick = $('fab').onclick = () => openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
@@ -736,6 +785,12 @@
     li.querySelector('.txt').textContent = it.text;
     li.querySelector('.body').title = it.text;
     const sub = li.querySelector('.sub');
+    if (filter === 'all') {   // 전체를 볼 때만 분류 표시. 누르면 개인/회사가 바뀜
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'ctag ' + it.cat; c.textContent = CATS[it.cat]; c.title = '눌러서 개인 / 회사 바꾸기';
+      c.onclick = e => { e.stopPropagation(); it.cat = it.cat === 'home' ? 'work' : 'home'; commit(); };
+      sub.append(c);
+    }
     if (it.due && !it.done) {
       const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
     }
@@ -746,16 +801,21 @@
     return li;
   }
 
-  function fill(ul, list, emptyMsg) {
-    ul.replaceChildren(...(list.length ? list.map(row) : [Object.assign(document.createElement('div'), { className: 'empty', textContent: emptyMsg })]));
+  // hid = 필터로 숨긴 개수. 내용은 전혀 보여 주지 않고 몇 개 있다는 것만 알림
+  function fill(ul, list, emptyMsg, hid = 0) {
+    const kids = list.map(row);
+    if (hid) kids.push(Object.assign(document.createElement('div'), { className: 'hidrow', textContent: `${hidName()} ${hid}개 숨김` }));
+    else if (!kids.length) kids.push(Object.assign(document.createElement('div'), { className: 'empty', textContent: emptyMsg }));
+    ul.replaceChildren(...kids);
   }
   function render() {
-    const todo = items.filter(i => !i.done && !i.long).sort(byPriority);
-    const long = items.filter(i => !i.done && i.long).sort(byPriority);
-    const done = items.filter(i => i.done).sort((a, b) => b.doneAt - a.doneAt);
-    fill($('listTodo'), todo, '할 일이 없어요');
-    fill($('listLong'), long, '장기 과제가 없어요');
-    fill($('listDone'), done, '아직 완료한 일이 없어요');
+    const todoAll = items.filter(i => !i.done && !i.long), longAll = items.filter(i => !i.done && i.long), doneAll = items.filter(i => i.done);
+    const todo = todoAll.filter(seen).sort(byPriority);
+    const long = longAll.filter(seen).sort(byPriority);
+    const done = doneAll.filter(seen).sort((a, b) => b.doneAt - a.doneAt);
+    fill($('listTodo'), todo, '할 일이 없어요', todoAll.length - todo.length);
+    fill($('listLong'), long, '장기 과제가 없어요', longAll.length - long.length);
+    fill($('listDone'), done, '아직 완료한 일이 없어요', doneAll.length - done.length);
     $('nTodo').textContent = todo.length || '';
     $('nLong').textContent = long.length || '';
     $('nDone').textContent = done.length || '';
@@ -766,8 +826,12 @@
     $('heroDay').textContent = WD[t.getDay()] + '요일' + (th ? ' · ' + th : '');
     $('heroDate').textContent = `${t.getMonth() + 1}월 ${t.getDate()}일`;
     const left = todo.length + long.length;
-    const urgent = items.filter(i => !i.done && i.due && daysLeft(i.due) <= 0).length;
-    $('heroSub').textContent = left ? `남은 일 ${left}개` + (urgent ? ` · 오늘까지 ${urgent}개` : '') : '남은 일이 없어요';
+    const urgent = items.filter(i => !i.done && seen(i) && i.due && daysLeft(i.due) <= 0).length;
+    const hidLeft = todoAll.length + longAll.length - left;
+    const full = (left ? `남은 일 ${left}개` + (urgent ? ` · 오늘까지 ${urgent}개` : '') : '남은 일이 없어요') + (hidLeft ? ` · 숨김 ${hidLeft}개` : '');
+    // 폰은 자리가 좁아 짧게. 숨긴 것이 있으면 그 사실을 먼저 보여 줌
+    $('heroSub').textContent = !phone.matches ? full : `남은 일 ${left}` + (hidLeft ? ` · 숨김 ${hidLeft}` : urgent ? ` · 오늘 ${urgent}` : '');
+    $('heroSub').title = full;
     renderCal();
   }
   function commit() { save(); render(); }
@@ -873,7 +937,7 @@
     layout();
     renderCal();
   }
-  phone.addEventListener('change', applyView);
+  phone.addEventListener('change', () => { applyView(); render(); });
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { mview = b.dataset.view; applyView(); scrollTo(0, 0); });
   document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => togglePane(b.dataset.pane));
   $('swapBtn').onclick = () => { show.list = show.cal = true; swapped = !swapped; saveLayout(); applyView(); };
@@ -925,8 +989,11 @@
     const daysIn = new Date(calY, calM + 1, 0).getDate();
     const weeks = Math.ceil((first.getDay() + daysIn) / 7);
     const todayS = ymd(new Date());
-    const byDate = {};
-    items.filter(i => i.due).forEach(i => (byDate[i.due] = byDate[i.due] || []).push(i));
+    const byDate = {}, hidBy = {};   // hidBy = 필터로 숨긴 할 일 수 (날짜별)
+    items.filter(i => i.due).forEach(i => {
+      if (seen(i)) (byDate[i.due] = byDate[i.due] || []).push(i);
+      else hidBy[i.due] = (hidBy[i.due] || 0) + 1;
+    });
     const cells = [];
     for (let k = 0; k < weeks * 7; k++) {
       const d = new Date(start); d.setDate(start.getDate() + k);
@@ -948,8 +1015,14 @@
         e.title = it.text;
         evs.append(e);
       });
-      if (list.length > MAX) {
-        const m = document.createElement('div'); m.className = 'more'; m.textContent = `+${list.length - MAX}개 더`;
+      const extra = list.length - MAX, hid = hidBy[s] || 0;
+      if (hid) {   // 칸이 작아 점으로 보일 때 쓰는 빈 점
+        const h = document.createElement('div'); h.className = 'ev hid'; h.title = `숨김 ${hid}개`;
+        evs.append(h);
+      }
+      if (extra > 0 || hid) {
+        const m = document.createElement('div'); m.className = 'more';
+        m.textContent = [extra > 0 ? `+${extra}개 더` : '', hid ? `숨김 ${hid}` : ''].filter(Boolean).join(' · ');
         evs.append(m);
       }
       c.onclick = () => { selDay = s; renderCal(); };
@@ -962,7 +1035,7 @@
     $('dayTitle').textContent = `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})`;
     if (sh) { const h = document.createElement('span'); h.className = 'hn'; h.textContent = sh; $('dayTitle').append(h); }
     const dayItems = (byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b));
-    fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요');
+    fill($('dayList'), dayItems, '이 날 기한인 할 일이 없어요', hidBy[selDay] || 0);
     fitCal();
   }
 
@@ -1157,7 +1230,9 @@
   syncDone();
 
   $('clearDone').onclick = () => {
-    if (confirm('완료한 항목을 모두 삭제할까요?')) { items = items.filter(i => !i.done); commit(); }
+    // 필터로 숨긴 완료 항목은 지우지 않음
+    const what = filter === 'all' ? '완료한 항목' : `완료한 ${CATS[filter]} 항목`;
+    if (confirm(`${what}을 모두 삭제할까요?`)) { items = items.filter(i => !(i.done && seen(i))); commit(); }
   };
 
   // ---------- 백업 ----------
@@ -1174,7 +1249,7 @@
       const list = Array.isArray(data) ? data : data.items;   // 예전 백업(목록만)도 읽음
       if (!Array.isArray(list)) throw 0;
       if (confirm(`${list.length}개 항목으로 현재 목록을 바꿀까요?`)) {
-        items = list;
+        items = list; normCat(items);
         if (Array.isArray(data.apps)) { apps = data.apps.map(a => CAT[a.id] || a); saveApps(); renderApps(); }
         commit();
       }
@@ -1185,6 +1260,16 @@
   // 자정이 지나면 D-day 표시 갱신
   setInterval(render, 60 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  // 필터 고르기 (전체 / 개인 / 회사)
+  const fltBtns = [...document.querySelectorAll('[data-flt]')];
+  const syncFlt = () => fltBtns.forEach(b => b.classList.toggle('on', b.dataset.flt === filter));
+  fltBtns.forEach(b => b.onclick = () => {
+    filter = b.dataset.flt;
+    try { localStorage.setItem(KEY + '-filter', filter); } catch (e) {}
+    syncFlt(); render();
+  });
+  syncFlt();
 
   applyView();
   render();
