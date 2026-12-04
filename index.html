@@ -579,6 +579,15 @@
   .notein::placeholder{color:var(--faint)}
   .notein:focus{border-color:var(--faint);background:var(--card)}
   .evrow .tw{flex:1;min-width:0}
+  .field>label .linkbtn{float:right;padding:0;font-size:11px;letter-spacing:0}
+  .mailf.times input{flex:1 1 0}
+  .hahelp{margin:0;font-size:12px;line-height:1.6;color:var(--muted)}
+  .hahelp.err{color:#B4553F}
+  .hain{border:1px solid transparent;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:14px;outline:none;color:var(--text);width:100%}
+  .hain:focus{border-color:var(--faint);background:var(--card)}
+  .hahint{margin:-10px 0 0;font-size:11.5px;color:var(--family)}
+  .hahint[hidden]{display:none}
+  dialog{max-height:calc(100dvh - 24px);overflow-y:auto}
   .evrow .note{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
   .evrow.past .note{color:var(--faint)}
 </style>
@@ -633,7 +642,8 @@
   </div>
 
   <footer>
-    <span class="ver">v17</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v18</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -694,6 +704,22 @@
   </form>
 </dialog>
 
+<dialog id="haDlg">
+  <form class="dlg evmode" id="haForm" autocomplete="off" style="--kc:var(--family)">
+    <div class="dhead"><h3>우리집 달력 연결</h3></div>
+    <p class="hahelp">가정 일정을 우리집 달력(홈어시스턴트)과 서로 맞춰요. 주소와 열쇠는 이 기기 안에만 저장돼요.</p>
+    <div class="field"><label>주소</label><input class="hain" type="url" id="haUrl" placeholder="https://…" inputmode="url" spellcheck="false"></div>
+    <div class="field"><label>열쇠 (장기 액세스 토큰)</label><input class="hain" type="password" id="haTok" placeholder="붙여 넣기" autocomplete="off"></div>
+    <p class="hahelp" id="haMsg"></p>
+    <div class="actions">
+      <button type="button" class="btn danger" id="haOff">연결 끊기</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="haClose">닫기</button>
+      <button type="submit" class="btn primary" id="haGo">연결</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg">
   <form class="dlg" id="dlgForm" autocomplete="off">
     <div class="dhead">
@@ -713,6 +739,21 @@
     <div class="field f-ev">
       <label>기간<em id="evDays"></em></label>
       <div class="mailf range"><input type="date" id="fStart"><span>~</span><input type="date" id="fEnd"></div>
+    </div>
+    <div class="field f-ev">
+      <label>시간 (선택)<em id="evTime">종일</em><button type="button" class="linkbtn" id="fAllDay">시간 지우기</button></label>
+      <div class="mailf range times"><input type="time" id="fSt"><span>~</span><input type="time" id="fEt"></div>
+    </div>
+    <div class="field f-ev">
+      <label>반복</label>
+      <div class="chips" id="repChips">
+        <button type="button" class="chip" data-rep="">없음</button>
+        <button type="button" class="chip" data-rep="DAILY">매일</button>
+        <button type="button" class="chip" data-rep="WEEKLY">매주</button>
+        <button type="button" class="chip" data-rep="MONTHLY">매월</button>
+        <button type="button" class="chip" data-rep="YEARLY">매년</button>
+        <button type="button" class="chip" data-rep="X" hidden>그 밖의 반복</button>
+      </div>
     </div>
     <div class="field f-todo">
       <label>기한</label>
@@ -741,8 +782,9 @@
     </div>
     <div class="field f-ev">
       <label>노트 (선택)</label>
-      <textarea class="notein" id="fNote" rows="2" placeholder="시간, 장소 등 (예: 오후 2시 · 본사 3층 회의실)"></textarea>
+      <textarea class="notein" id="fNote" rows="2" placeholder="장소, 준비물 등 (예: 본사 3층 회의실)"></textarea>
     </div>
+    <p class="hahint f-ev" id="haHint" hidden>가정 일정은 우리집 달력(일반)에도 올라가요</p>
     <div class="actions">
       <button type="button" class="btn danger" id="fDelete">삭제</button>
       <span class="sp"></span>
@@ -785,7 +827,40 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
   const mdText = x => { const d = new Date(x + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  const rangeText = e => (e.start === e.end ? `${mdText(e.start)} (${WD[dowOf(e.start)]})` : `${mdText(e.start)}–${mdText(e.end)} · ${daysBetween(e.start, e.end) + 1}일`);
+  const FREQ = { DAILY: '매일', WEEKLY: '매주', MONTHLY: '매월', YEARLY: '매년' };
+  const repText = e => (e.rep ? '↻ ' + (FREQ[e.rep] || '반복') : '');
+  const timeText = e => (e.st ? (e.et && e.et !== e.st ? `${e.st}–${e.et}` : e.st) : '');
+  const rangeText = e => (e.start === e.end ? `${mdText(e.start)} (${WD[dowOf(e.start)]})` : `${mdText(e.start)}–${mdText(e.end)} · ${daysBetween(e.start, e.end) + 1}일`) + (e.rep ? ' · ' + repText(e) : '');
+  // 반복 일정의 n번째 시작일 (그 달에 없는 날짜면 null)
+  function stepDate(s, rep, n) {
+    const d = new Date(s + 'T00:00:00'), day = d.getDate();
+    if (rep === 'DAILY') d.setDate(day + n);
+    else if (rep === 'WEEKLY') d.setDate(day + 7 * n);
+    else {
+      d.setDate(1);
+      if (rep === 'MONTHLY') d.setMonth(d.getMonth() + n); else d.setFullYear(d.getFullYear() + n);
+      const m = d.getMonth(); d.setDate(day);
+      if (d.getMonth() !== m) return null;
+    }
+    return ymd(d);
+  }
+  // a ~ b 사이에 걸치는 회차들. 반복이 없으면 자기 자신 하나. src = 원래 일정
+  function occIn(e, a, b) {
+    const len = daysBetween(e.start, e.end), mk = x => ({ ...e, start: x, end: shiftDay(x, len), src: e });
+    if (e.occ) return e.occ.filter(x => x <= b && shiftDay(x, len) >= a).map(mk);
+    if (!FREQ[e.rep]) return e.start <= b && e.end >= a ? [mk(e.start)] : [];
+    const out = [], per = { DAILY: 1, WEEKLY: 7, MONTHLY: 31, YEARLY: 366 }[e.rep], gap = daysBetween(e.start, a) - len;
+    for (let n = gap > 0 ? Math.floor(gap / per) : 0, i = 0; i < 900; i++, n++) {
+      const x = stepDate(e.start, e.rep, n);
+      if (x === null) continue;
+      if (x > b) break;
+      if (shiftDay(x, len) >= a) out.push(mk(x));
+    }
+    return out;
+  }
+  // 목록에 보여 줄 회차: 아직 안 끝난 가장 가까운 회차
+  const nextOcc = (e, t0) => (!e.rep ? { ...e, src: e } : occIn(e, t0, shiftDay(t0, 1500))[0] || { ...e, src: e });
+  const byTime = (a, b) => a.start.localeCompare(b.start) || (a.st || '').localeCompare(b.st || '') || a.end.localeCompare(b.end);
 
   // ---------- 날짜 도우미 ----------
   const pad = n => String(n).padStart(2, '0');
@@ -820,7 +895,7 @@
 
   // ---------- 만들기 / 수정 창 ----------
   const dlg = $('dlg');
-  const st = { editing: null, kind: 'todo', weekOpen: false, due: null, star: false, long: false, cat: 'work' };
+  const st = { editing: null, kind: 'todo', weekOpen: false, due: null, star: false, long: false, cat: 'work', rep: '', occ: null };
   const kindBtns = [...document.querySelectorAll('[data-kind]')];
   const KIND_ICON = { todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>', ev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg>' };
   let evLen = 0;   // 일정 길이(일). 시작일을 바꾸면 끝나는 날도 같이 움직임
@@ -864,7 +939,17 @@
     const a = $('fStart').value, b = $('fEnd').value;
     $('fEnd').min = a;
     $('evDays').textContent = a && b && b >= a ? (a === b ? '하루' : `${daysBetween(a, b) + 1}일간`) : '';
+    $('evTime').textContent = $('fSt').value ? '' : '종일';
+    $('fAllDay').hidden = !$('fSt').value && !$('fEt').value;
+    repChips.forEach(c => { c.classList.toggle('on', c.dataset.rep === st.rep); if (c.dataset.rep === 'X') c.hidden = st.rep !== 'X'; });
+    $('haHint').hidden = !(ev && st.cat === 'family' && haOn());
   }
+  const repChips = [...document.querySelectorAll('[data-rep]')];
+  repChips.forEach(c => c.onclick = () => { st.rep = c.dataset.rep; syncDlg(); });
+  const plusHour = t => { const m = Math.min(23 * 60 + 59, (+t.slice(0, 2)) * 60 + (+t.slice(3)) + 60); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  $('fSt').onchange = () => { const t = $('fSt').value; if (t && (!$('fEt').value || ($('fStart').value === $('fEnd').value && $('fEt').value <= t))) $('fEt').value = plusHour(t); if (!t) $('fEt').value = ''; syncDlg(); };
+  $('fEt').onchange = () => { if ($('fEt').value && !$('fSt').value) $('fSt').value = $('fEt').value; syncDlg(); };
+  $('fAllDay').onclick = () => { $('fSt').value = $('fEt').value = ''; syncDlg(); };
   kindBtns.forEach(b => b.onclick = () => {
     st.kind = b.dataset.kind;
     if (st.kind === 'ev' && st.due) { $('fStart').value = st.due; $('fEnd').value = shiftDay(st.due, evLen); }
@@ -887,14 +972,17 @@
   $('fStar').onclick = () => { st.star = !st.star; syncDlg(); };
   $('fLong').onclick = () => { st.long = !st.long; syncDlg(); };
 
-  function openDlg(it, preset = {}, kind = 'todo') {
-    st.editing = it || null;
+  function openDlg(it, preset = {}, kind = 'todo', occ = null) {
+    if (it && it.ha && it.ha.k === 'ginyeomil') { toast('기념일은 우리집 달력 앱에서 고쳐요'); return; }
+    st.editing = it || null; st.occ = occ;
+    st.rep = (it && it.rep) || '';
+    $('fSt').value = (it && it.st) || ''; $('fEt').value = (it && it.et) || '';
     st.kind = it ? (it.start ? 'ev' : 'todo') : kind; st.weekOpen = false;
     const src = it || preset;
     st.due = src.due || null; st.star = !!src.star; st.long = !!src.long;
     st.cat = it ? it.cat : defaultCat();   // 새로 만들 때는 지금 보고 있는 분류
-    const a = src.start || src.due || ymd(new Date());
-    $('fStart').value = a; $('fEnd').value = src.end && src.end >= a ? src.end : a;
+    const a = (occ && occ.start) || src.start || src.due || ymd(new Date()), b0 = (occ && occ.end) || src.end;
+    $('fStart').value = a; $('fEnd').value = b0 && b0 >= a ? b0 : a;
     evLen = daysBetween(a, $('fEnd').value);
     $('fNote').value = (it && it.note) || '';
     $('fText').value = it ? it.text : '';
@@ -913,7 +1001,11 @@
   $('fMailDate').onfocus = () => { if (!$('fMailDate').value && $('fFrom').value.trim()) $('fMailDate').value = ymd(new Date()); };
   $('fDelete').onclick = () => {
     if (!st.editing) return;
-    if (st.kind === 'ev') { if (confirm('이 일정을 삭제할까요?')) { events = events.filter(x => x !== st.editing); commitEv(); closeDlg(); } }
+    if (st.kind === 'ev') {
+      if (confirm(st.editing.rep ? '반복되는 일정이 모두 지워져요. 삭제할까요?' : '이 일정을 삭제할까요?')) {
+        haForget(st.editing); events = events.filter(x => x !== st.editing); commitEv(); closeDlg(); haSoon();
+      }
+    }
     else if (confirm('이 할 일을 삭제할까요?')) { items = items.filter(x => x !== st.editing); commit(); closeDlg(); }
   };
   $('dlgForm').onsubmit = e => {
@@ -925,10 +1017,19 @@
       const a = $('fStart').value; let b = $('fEnd').value || a;
       if (!a) { $('fStart').focus(); return; }
       if (b < a) b = a;
-      const data = { text, start: a, end: b, cat: st.cat, note: $('fNote').value.trim() };
-      if (st.editing) Object.assign(st.editing, data);
-      else events.push({ id: newId(), created: Date.now(), ...data });
-      commitEv();
+      let t1 = $('fSt').value, t2 = t1 ? $('fEt').value || plusHour(t1) : '';
+      if (t1 && a === b && t2 <= t1) t2 = plusHour(t1);
+      const data = { text, start: a, end: b, cat: st.cat, note: $('fNote').value.trim(), st: t1, et: t2, rep: st.rep };
+      const it = st.editing;
+      if (it) {
+        // 반복 일정의 한 회차를 열어 고친 경우: 날짜를 옮긴 만큼 전체를 옮김
+        if (it.rep && st.rep && st.occ) { const mv = daysBetween(st.occ.start, a); data.start = shiftDay(it.start, mv); data.end = shiftDay(data.start, daysBetween(a, b)); }
+        if (data.rep !== it.rep) delete it.occ;
+        if (it.ha && st.cat !== 'family') haForget(it);   // 가정에서 다른 분류로 옮기면 우리집 달력에서는 빠짐
+        Object.assign(it, data);
+        if (it.ha) it.ha.dirty = 1;
+      } else events.push({ id: newId(), created: Date.now(), ...data });
+      commitEv(); haSoon();
     } else {
       const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
       const data = { text, due: st.due, star: st.star, long: st.long, cat: st.cat, mail: from || md ? { from, date: md } : null };
@@ -972,10 +1073,11 @@
     li.style.setProperty('--c', `var(--${e.cat})`);
     li.innerHTML = '<span class="evmark"></span><div class="body"><div class="tw"><div class="txt"></div></div><div class="sub"></div></div>';
     li.querySelector('.txt').textContent = e.text;
-    li.querySelector('.body').title = e.text + (e.note ? '\n' + e.note : '');
-    if (e.note) {   // 노트는 제목 아래에 작게 한 줄로
+    li.querySelector('.body').title = e.text + (e.st ? '\n' + timeText(e) : '') + (e.note ? '\n' + e.note : '');
+    const tm = timeText(e);
+    if (e.note || tm) {   // 시간과 노트는 제목 아래에 작게 한 줄로
       const n = document.createElement('div'); n.className = 'note';
-      n.textContent = e.note.split(/\n+/).map(x => x.trim()).filter(Boolean).join(' · ');
+      n.textContent = [tm, ...(e.note || '').split(/\n+/)].map(x => x.trim()).filter(Boolean).join(' · ');
       li.querySelector('.tw').append(n);
     }
     const sub = li.querySelector('.sub');
@@ -984,7 +1086,7 @@
       p.className = 'pill ' + (on ? 'now' : dueClass(e.start)); p.textContent = on ? '진행 중' : dueLabel(e.start); sub.append(p);
     }
     const r = document.createElement('span'); r.textContent = rangeText(e); sub.append(r);
-    li.querySelector('.body').onclick = () => openDlg(e);
+    li.querySelector('.body').onclick = () => openDlg(e.src || e, {}, 'ev', e.src ? e : null);
     return li;
   }
 
@@ -1030,10 +1132,10 @@
     $('clearDone').style.visibility = done.length ? 'visible' : 'hidden';
 
     // 일정 목록: 진행 중 · 다가오는 · 지난
-    const t0 = ymd(new Date()), byStart = (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end);
+    const t0 = ymd(new Date()), byStart = byTime;
     const grp = e => (e.end < t0 ? 'past' : e.start <= t0 ? 'now' : 'next');
     const G = { now: [], next: [], past: [] }, H = { now: 0, next: 0, past: 0 };
-    events.forEach(e => { if (seen(e)) G[grp(e)].push(e); else H[grp(e)]++; });
+    events.map(e => nextOcc(e, t0)).forEach(e => { if (seen(e)) G[grp(e)].push(e); else H[grp(e)]++; });
     G.now.sort(byStart); G.next.sort(byStart); G.past.sort((a, b) => b.end.localeCompare(a.end));
     fill($('listNow'), G.now, '진행 중인 일정이 없어요', H.now);
     fill($('listNext'), G.next, '다가오는 일정이 없어요', H.next);
@@ -1041,7 +1143,7 @@
     $('nNow').textContent = G.now.length || '';
     $('nNext').textContent = G.next.length || '';
     $('nPast').textContent = G.past.length || '';
-    $('clearPast').style.visibility = G.past.length ? 'visible' : 'hidden';
+    $('clearPast').style.visibility = G.past.some(e => !e.ha) ? 'visible' : 'hidden';
 
     // 머리말: 오늘 날짜와 남은 일
     const t = new Date(), th = holidayOf(ymd(t));
@@ -1244,10 +1346,11 @@
     const small = phone.matches || $('calGrid').parentElement.classList.contains('dots');
     const cap = small ? 3 : calMax;
     const gs = ymd(start), lanesAt = {}, moreAt = {}, bars = [];
+    const shown = events.flatMap(e => occIn(e, gs, shiftDay(gs, weeks * 7 - 1)));
     for (let w = 0; w < weeks; w++) {
       const ws = shiftDay(gs, w * 7), we = shiftDay(ws, 6), occ = [];
-      events.filter(e => e.start <= we && e.end >= ws)
-        .sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end))
+      shown.filter(e => e.start <= we && e.end >= ws)
+        .sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end) || (a.st || '').localeCompare(b.st || ''))
         .forEach(e => {
           const c1 = e.start < ws ? 0 : daysBetween(ws, e.start), c2 = e.end > we ? 6 : daysBetween(ws, e.end);
           let lane = 0;
@@ -1266,8 +1369,8 @@
           b.style.setProperty('--lane', lane);
           if (on) {
             b.style.setProperty('--c', `var(--${e.cat})`);
-            b.textContent = e.text; b.title = `${e.text} · ${rangeText(e)}` + (e.note ? '\n' + e.note : '');
-            b.onclick = x => { x.stopPropagation(); openDlg(e); };
+            b.textContent = (e.st ? e.st + ' ' : '') + e.text; b.title = `${e.text} · ${rangeText(e)}` + (e.st ? ' · ' + timeText(e) : '') + (e.note ? '\n' + e.note : '');
+            b.onclick = x => { x.stopPropagation(); openDlg(e.src, {}, 'ev', e); };
           } else b.title = '숨긴 일정';
           bars.push(b);
         });
@@ -1315,9 +1418,9 @@
     const sd = new Date(selDay + 'T00:00:00'), sh = holidayOf(selDay);
     $('dayTitle').textContent = `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})`;
     if (sh) { const h = document.createElement('span'); h.className = 'hn'; h.textContent = sh; $('dayTitle').append(h); }
-    const dayEv = events.filter(e => e.start <= selDay && e.end >= selDay);
+    const dayEv = events.flatMap(e => occIn(e, selDay, selDay));
     const dayItems = [
-      ...dayEv.filter(seen).sort((a, b) => a.start.localeCompare(b.start)),
+      ...dayEv.filter(seen).sort(byTime),
       ...(byDate[selDay] || []).slice().sort((a, b) => (a.done - b.done) || byPriority(a, b)),
     ];
     fill($('dayList'), dayItems, '이 날은 일정과 할 일이 없어요', (hidDay[selDay] || 0) + dayEv.filter(e => !seen(e)).length);
@@ -1522,8 +1625,159 @@
 
   $('clearPast').onclick = () => {
     const t0 = ymd(new Date());
-    if (confirm('지난 일정을 모두 삭제할까요?')) { events = events.filter(e => !(e.end < t0 && seen(e))); commitEv(); }
+    if (confirm('지난 일정을 모두 삭제할까요?')) { events = events.filter(e => !(e.end < t0 && !e.rep && !e.ha && seen(e))); commitEv(); }   // 우리집 달력과 이어진 일정은 그대로 둠
   };
+
+  // ---------- 우리집 달력(홈어시스턴트) 연동 ----------
+  // 가정 일정만 오가요. 이 앱에서 만든 가정 일정은 '일반' 달력에 올라가고, 기념일은 보기만 해요.
+  // 우리집 달력은 종일 일정의 끝을 '마지막 날의 다음 날'로 적기 때문에(달력 표준 형식) 오갈 때 하루를 더하고 빼요.
+  const HA_CALS = { ilban: 'calendar.urijib_ilban', jungyo: 'calendar.urijib_jungyo', ginyeomil: 'calendar.urijib_ginyeomil' };
+  const HA_PAST = 30, HA_AHEAD = 400;   // 맞춰 보는 범위(일)
+  let ha = {}, haDel = [];
+  try { ha = JSON.parse(localStorage.getItem(KEY + '-ha')) || {}; } catch (e) {}
+  try { haDel = JSON.parse(localStorage.getItem(KEY + '-hadel')) || []; } catch (e) {}
+  const saveHa = () => { try { localStorage.setItem(KEY + '-ha', JSON.stringify(ha)); localStorage.setItem(KEY + '-hadel', JSON.stringify(haDel)); } catch (e) {} };
+  function haOn() { return !!(ha.url && ha.token); }
+  let haBusy = false, haAgain = false, haTimer = 0, haState = '';
+  // 이 일정을 우리집 달력에서 지우도록 적어 둠
+  function haForget(e) { if (e.ha && e.ha.uid && e.ha.k !== 'ginyeomil') { haDel.push({ k: e.ha.k, uid: e.ha.uid }); saveHa(); } delete e.ha; delete e.occ; }
+  function haSoon() { if (!haOn()) return; clearTimeout(haTimer); haTimer = setTimeout(haSync, 1200); }
+  const tzIso = (d, t) => { const o = -new Date(`${d}T${t}:00`).getTimezoneOffset(), a = Math.abs(o); return `${d}T${t}:00${o < 0 ? '-' : '+'}${pad(Math.floor(a / 60))}:${pad(a % 60)}`; };
+  const haD = v => v.date || ymd(new Date(v.dateTime));
+  const haT = v => { if (v.date) return ''; const d = new Date(v.dateTime); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  // 우리집 달력 형식 → 이 앱 형식 (같은 일정의 회차들을 하나로)
+  function fromHa(k, uid, list) {
+    list.sort((x, y) => haD(x.start).localeCompare(haD(y.start)));
+    const f = list[0], start = haD(f.start);
+    let end = f.start.date ? shiftDay(f.end.date, -1) : haD(f.end); if (end < start) end = start;
+    let d; try { d = JSON.parse(f.description || ''); if (!d || typeof d !== 'object' || Array.isArray(d)) throw 0; } catch (x) { d = { memo: f.description || '' }; }
+    const note = String(d.memo || '').trim(); delete d.memo;
+    const rr = f.rrule || '', m = /^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)$/.exec(rr);
+    return { text: (f.summary || '').trim(), start, end, st: haT(f.start), et: haT(f.end), note, rep: rr ? (m ? m[1] : 'X') : '',
+      occ: rr && !m ? list.map(x => haD(x.start)) : undefined, ha: { k, uid, d, loc: f.location || '', rr } };
+  }
+  // 이 앱 형식 → 우리집 달력 형식
+  function toHa(e) {
+    const h = e.ha || {}, ev = { summary: e.text, description: JSON.stringify({ notify: false, by: '', ...(h.d || {}), memo: e.note || '' }) };
+    if (e.st) { ev.dtstart = tzIso(e.start, e.st); ev.dtend = tzIso(e.end, e.et || e.st); }
+    else { ev.dtstart = e.start; ev.dtend = shiftDay(e.end, 1); }
+    if (FREQ[e.rep]) ev.rrule = 'FREQ=' + e.rep; else if (e.rep === 'X' && h.rr) ev.rrule = h.rr;
+    if (h.loc) ev.location = h.loc;
+    return ev;
+  }
+  const haSig = e => (e.rep ? [e.text, 'R', e.rep, e.st || '', daysBetween(e.start, e.end)] : [e.text, e.start, e.end, e.st || '']).join('|');
+  async function haFetch(k, a, b) {
+    const r = await fetch(`${ha.url}/api/calendars/${HA_CALS[k]}?start=${encodeURIComponent(new Date(a + 'T00:00:00').toISOString())}&end=${encodeURIComponent(new Date(b + 'T00:00:00').toISOString())}`,
+      { headers: { Authorization: 'Bearer ' + ha.token }, cache: 'no-store' });
+    if (r.status === 401) throw new Error('auth');
+    if (!r.ok) throw new Error('http');
+    const by = new Map();
+    for (const x of await r.json()) if (x.uid && x.start && x.end) (by.get(x.uid) || by.set(x.uid, { k, list: [] }).get(x.uid)).list.push(x);
+    return by;
+  }
+  function haSocket() {
+    return new Promise((res, rej) => {
+      const ws = new WebSocket(ha.url.replace(/^http/, 'ws') + '/api/websocket'), pend = {}; let id = 1;
+      const t = setTimeout(() => { ws.close(); rej(new Error('net')); }, 10000);
+      ws.onerror = () => { clearTimeout(t); rej(new Error('net')); };
+      ws.onclose = () => Object.values(pend).forEach(p => p.rej(new Error('net')));
+      ws.onmessage = m => {
+        const d = JSON.parse(m.data);
+        if (d.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: ha.token }));
+        else if (d.type === 'auth_invalid') { clearTimeout(t); ws.close(); rej(new Error('auth')); }
+        else if (d.type === 'auth_ok') { clearTimeout(t); res({ close: () => ws.close(), call: msg => new Promise((r, j) => { const i = id++; pend[i] = { res: r, rej: j }; ws.send(JSON.stringify({ ...msg, id: i })); }) }); }
+        else if (pend[d.id]) { const p = pend[d.id]; delete pend[d.id]; if (d.success === false) p.rej(new Error('fail')); else p.res(d.result); }
+      };
+    });
+  }
+  async function haSync() {
+    if (!haOn()) return;
+    if (haBusy) { haAgain = true; return; }
+    haBusy = true; haAgain = false; haUi();
+    let sock = null; const S = async () => sock || (sock = await haSocket());
+    try {
+      const t0 = ymd(today0()), w0 = shiftDay(t0, -HA_PAST), w1 = shiftDay(t0, HA_AHEAD);
+      // 1) 이 앱에서 지운 일정을 저쪽에서도 지움
+      while (haDel.length) {
+        const d = haDel[0];
+        try { await (await S()).call({ type: 'calendar/event/delete', entity_id: HA_CALS[d.k], uid: d.uid }); } catch (x) { if (x.message !== 'fail') throw x; }   // 이미 없으면 넘어감
+        haDel.shift(); saveHa();
+      }
+      // 2) 저쪽 일정을 받아 옴
+      const R = new Map();
+      for (const m of await Promise.all(Object.keys(HA_CALS).map(k => haFetch(k, w0, w1)))) m.forEach((v, u) => R.set(u, v));
+      const fam = () => events.filter(e => e.cat === 'family');
+      const used = () => new Set(fam().map(e => e.ha && e.ha.uid).filter(Boolean));
+      // 내용이 같은 일정은 같은 것으로 묶음 (두 번 올라가지 않게)
+      const attach = (e, map) => { const u = used(); for (const [uid, r] of map) { if (u.has(uid)) continue; const n = fromHa(r.k, uid, r.list); if (haSig(n) === haSig(e)) { e.ha = n.ha; R.set(uid, r); return true; } } return false; };
+      // 3) 이 앱에서 만들거나 고친 가정 일정을 저쪽에 올림 (고친 것은 지우고 다시 만듦)
+      for (const e of fam()) {
+        const h = e.ha;
+        if (h && (h.k === 'ginyeomil' || !h.dirty)) continue;
+        if (!h && (attach(e, R) || (!e.rep && e.end < w0))) continue;
+        const s = await S(), k = (h && h.k) || 'ilban';
+        if (h && h.uid) { try { await s.call({ type: 'calendar/event/delete', entity_id: HA_CALS[k], uid: h.uid }); } catch (x) { if (x.message !== 'fail') throw x; } R.delete(h.uid); }
+        await s.call({ type: 'calendar/event/create', entity_id: HA_CALS[k], event: toHa(e) });
+        e.ha = { k, d: h && h.d, loc: h && h.loc, rr: h && h.rr }; saveEv();
+        attach(e, await haFetch(k, shiftDay(e.start, -1), shiftDay(e.end, 2)));   // 방금 만든 일정의 번호를 받아 둠
+        saveEv();
+      }
+      // 4) 저쪽 내용으로 맞춤: 바뀐 것은 고치고, 저쪽에서 지운 것은 지우고, 새로 생긴 것은 넣음
+      const seenU = new Set(), gone = new Set(haDel.map(d => d.uid));
+      events = events.filter(e => {
+        const u = e.cat === 'family' && e.ha && e.ha.uid;
+        if (!u) return true;
+        const r = R.get(u);
+        if (r) { seenU.add(u); if (!e.ha.dirty) { delete e.occ; Object.assign(e, fromHa(r.k, u, r.list)); } return true; }
+        return !!e.ha.dirty || e.start > w1;
+      });
+      for (const [uid, r] of R) if (!seenU.has(uid) && !gone.has(uid)) events.push({ id: newId(), created: Date.now(), cat: 'family', ...fromHa(r.k, uid, r.list) });
+      ha.last = Date.now(); saveHa(); haState = 'ok';
+      saveEv(); render();
+    } catch (x) { haState = x.message === 'auth' ? 'auth' : 'off'; }
+    if (sock) sock.close();
+    haBusy = false; haUi();
+    if (haAgain) haSoon();
+  }
+  function haUi() {
+    const b = $('haBtn');
+    b.textContent = !haOn() ? '가정 달력 연결' : haBusy ? '가정 달력 맞추는 중…' : haState === 'auth' ? '가정 달력 · 열쇠 확인' : haState === 'off' ? '가정 달력 · 연결 안 됨' : '가정 달력 ✓';
+    b.title = ha.last ? `마지막으로 맞춘 때: ${new Date(ha.last).toLocaleString('ko-KR')}` : '';
+  }
+  const haDlg = $('haDlg');
+  const haMsg = (t, err) => { $('haMsg').textContent = t; $('haMsg').classList.toggle('err', !!err); };
+  $('haBtn').onclick = () => {
+    $('haUrl').value = ha.url || ''; $('haTok').value = '';
+    $('haTok').placeholder = ha.token ? '저장되어 있어요 (바꿀 때만 붙여 넣기)' : '붙여 넣기';
+    $('haOff').hidden = !haOn();
+    haMsg(!haOn() ? '' : haState === 'ok' ? `연결되어 있어요 · 가정 일정 ${events.filter(e => e.ha).length}개` : haState === 'auth' ? '열쇠가 맞지 않아요.' : haState === 'off' ? '지금은 우리집 달력에 닿지 않아요. Tailscale이 켜져 있는지 확인해 주세요.' : '', haState && haState !== 'ok');
+    haDlg.showModal();
+  };
+  $('haClose').onclick = () => haDlg.close();
+  haDlg.addEventListener('click', e => { if (e.target === haDlg) haDlg.close(); });
+  $('haOff').onclick = () => {
+    if (!confirm('연결을 끊을까요? 일정은 양쪽에 그대로 남아요.')) return;
+    ha = {}; haDel = []; haState = ''; saveHa();
+    events.forEach(e => { if (e.ha) { const ro = e.ha.k === 'ginyeomil'; delete e.ha; if (ro) e.gone = 1; } });
+    events = events.filter(e => !e.gone);   // 보기만 하던 기념일은 이 앱에서 뺌
+    commitEv(); haUi(); haDlg.close();
+  };
+  $('haForm').onsubmit = async e => {
+    e.preventDefault();
+    let url = $('haUrl').value.trim().replace(/\/+$/, ''); const tok = $('haTok').value.trim() || ha.token;
+    if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+    try { url = new URL(url).origin; } catch (x) { haMsg('주소를 확인해 주세요.', 1); return; }
+    if (!tok) { haMsg('열쇠를 붙여 넣어 주세요.', 1); return; }
+    ha.url = url; ha.token = tok; saveHa();
+    haMsg('연결하는 중…'); $('haGo').disabled = true;
+    haState = ''; await haSync(); $('haGo').disabled = false; $('haOff').hidden = false;
+    if (haState === 'ok') haMsg(`연결했어요 · 가정 일정 ${events.filter(x => x.ha).length}개를 맞췄어요`);
+    else haMsg(haState === 'auth' ? '열쇠가 맞지 않아요. 다시 붙여 넣어 주세요.' : '우리집 달력에 닿지 않아요. 주소, Tailscale, 홈어시스턴트의 CORS 허용 주소를 확인해 주세요.', 1);
+  };
+  haUi();
+  if (haOn()) haSync();
+  setInterval(() => { if (!document.hidden) haSync(); }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) haSync(); });
 
   // ---------- 백업 ----------
   $('exportBtn').onclick = () => {
