@@ -642,7 +642,7 @@
   </div>
 
   <footer>
-    <span class="ver">v18</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v19</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -1638,7 +1638,7 @@
   try { haDel = JSON.parse(localStorage.getItem(KEY + '-hadel')) || []; } catch (e) {}
   const saveHa = () => { try { localStorage.setItem(KEY + '-ha', JSON.stringify(ha)); localStorage.setItem(KEY + '-hadel', JSON.stringify(haDel)); } catch (e) {} };
   function haOn() { return !!(ha.url && ha.token); }
-  let haBusy = false, haAgain = false, haTimer = 0, haState = '';
+  let haBusy = false, haAgain = false, haTimer = 0, haState = '', haTried = 0;
   // 이 일정을 우리집 달력에서 지우도록 적어 둠
   function haForget(e) { if (e.ha && e.ha.uid && e.ha.k !== 'ginyeomil') { haDel.push({ k: e.ha.k, uid: e.ha.uid }); saveHa(); } delete e.ha; delete e.occ; }
   function haSoon() { if (!haOn()) return; clearTimeout(haTimer); haTimer = setTimeout(haSync, 1200); }
@@ -1693,7 +1693,8 @@
   async function haSync() {
     if (!haOn()) return;
     if (haBusy) { haAgain = true; return; }
-    haBusy = true; haAgain = false; haUi();
+    haBusy = true; haAgain = false; haTried = Date.now(); haUi();
+    const was = JSON.stringify(events);
     let sock = null; const S = async () => sock || (sock = await haSocket());
     try {
       const t0 = ymd(today0()), w0 = shiftDay(t0, -HA_PAST), w1 = shiftDay(t0, HA_AHEAD);
@@ -1733,7 +1734,7 @@
       });
       for (const [uid, r] of R) if (!seenU.has(uid) && !gone.has(uid)) events.push({ id: newId(), created: Date.now(), cat: 'family', ...fromHa(r.k, uid, r.list) });
       ha.last = Date.now(); saveHa(); haState = 'ok';
-      saveEv(); render();
+      if (JSON.stringify(events) !== was) { saveEv(); render(); }   // 바뀐 것이 있을 때만 다시 그림 (보던 자리 그대로)
     } catch (x) { haState = x.message === 'auth' ? 'auth' : 'off'; }
     if (sock) sock.close();
     haBusy = false; haUi();
@@ -1776,8 +1777,11 @@
   };
   haUi();
   if (haOn()) haSync();
-  setInterval(() => { if (!document.hidden) haSync(); }, 5 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) haSync(); });
+  // 다른 앱에 갔다가 돌아오면 조용히 다시 맞춤 (화면을 새로 열지 않고, 보던 자리 그대로)
+  const haBack = () => { if (!document.hidden && Date.now() - haTried > 4000) haSync(); };
+  setInterval(haBack, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', haBack);
+  addEventListener('focus', haBack); addEventListener('pageshow', haBack); addEventListener('online', haBack);
 
   // ---------- 백업 ----------
   $('exportBtn').onclick = () => {
