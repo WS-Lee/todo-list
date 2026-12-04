@@ -591,6 +591,9 @@
   .morerow{display:block;width:100%;border:none;background:none;padding:10px 14px;font-size:12px;color:var(--muted);text-align:center;border-top:1px solid var(--line)}
   .morerow:only-child{border-top:none}
   .morerow:hover{color:var(--text)}
+  li.evrow .sub{flex:none;max-width:none;display:grid;grid-template-columns:52px 124px;align-items:center;gap:8px;margin-top:0}
+  li.evrow .sub .pill{grid-column:1;justify-self:center}
+  li.evrow .sub>span:last-child{grid-column:2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .evrow .tw{display:flex;flex-direction:column;justify-content:center;min-height:2.75em}
   .evrow .tw .txt{flex:none}
   .evrow .note{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -647,7 +650,7 @@
   </div>
 
   <footer>
-    <span class="ver">v21</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v22</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -832,10 +835,30 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
   const mdText = x => { const d = new Date(x + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  /* 메모 속 시간 알아내기 (예: "10:30~", "오후 2-4", "13시30분", "오전 9시 반~11시", "2~3시").
+     돌려주는 값: {st:'HH:MM', et:'HH:MM' 또는 ''(끝 시간 없음), rest: 시간을 뺀 메모}. 못 찾으면 null.
+     오전·오후가 없으면 1~6시는 오후로 봄. 끝 시간이 시작보다 이르면 오후로 봄. */
+  function memoTime(memo){
+    var AP='(오전|오후|아침|낮|저녁|밤|새벽|am|pm)',T='(?:'+AP+'\\s*)?(\\d{1,2})(?:(:)(\\d{2})|\\s*(시)(?:\\s*(\\d{1,2})\\s*분|\\s*(반))?)?';
+    var re=new RegExp(T+'(?:\\s*(~|-|–|—|부터)\\s*(?:'+T+')?(?:\\s*까지)?)?','gi'),m;memo=String(memo||'');
+    function tm(ap,h,c,cm,si,sm,ban,prev){h=+h;var mi=c?+cm:sm?+sm:ban?30:0;if(h>23||mi>59)return null;ap=(ap||'').toLowerCase();
+      if(/오후|낮|저녁|밤|pm/.test(ap)){if(h<12)h+=12}else if(ap){if(h===12)h=0}
+      else if(prev!=null){if(h<12&&h*60+mi<=prev)h+=12}else if(h>=1&&h<=6)h+=12;
+      return {v:h*60+mi,mark:!!(ap||c||si)}}
+    function f(v){return ('0'+Math.floor(v/60)).slice(-2)+':'+('0'+v%60).slice(-2)}
+    while((m=re.exec(memo))){var pc=m.index?memo.charAt(m.index-1):'',nc=memo.charAt(m.index+m[0].length);
+      if(/[\d\/.:]/.test(pc)||/\d/.test(nc)||(/시$/.test(m[0])&&nc==='간'))continue;
+      var a=tm(m[1],m[2],m[3],m[4],m[5],m[6],m[7],null);if(!a)continue;
+      var b=m[10]!=null?tm(m[9],m[10],m[11],m[12],m[13],m[14],m[15],a.v):null;
+      if(!(a.mark||(b&&b.mark)))continue;
+      var rest=(memo.slice(0,m.index)+' '+memo.slice(m.index+m[0].length)).split('\n').map(function(l){return l.replace(/\s{2,}/g,' ').replace(/^[\s·,\-~\/]+|[\s·,\-~\/]+$/g,'')}).filter(Boolean).join('\n');
+      return {st:f(a.v),et:b&&b.v>a.v?f(b.v):'',rest:rest}}
+    return null}
+  const plusMin = t => { const m = Math.min(23 * 60 + 59, (+t.slice(0, 2)) * 60 + (+t.slice(3)) + 1); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
   const FREQ = { DAILY: '매일', WEEKLY: '매주', MONTHLY: '매월', YEARLY: '매년' };
   const repText = e => (e.rep ? '↻ ' + (FREQ[e.rep] || '반복') : '');
   const timeText = e => (e.st ? (e.et && e.et !== e.st ? `${e.st}–${e.et}` : e.st) : '');
-  const rangeText = e => (e.start === e.end ? `${mdText(e.start)} (${WD[dowOf(e.start)]})` : `${mdText(e.start)}–${mdText(e.end)} · ${daysBetween(e.start, e.end) + 1}일`) + (e.rep ? ' · ' + repText(e) : '');
+  const rangeText = e => (e.start === e.end ? `${mdText(e.start)} (${WD[dowOf(e.start)]})` : `${mdText(e.start)}–${mdText(e.end)}`) + (e.rep ? ' · ' + repText(e) : '');
   // 반복 일정의 n번째 시작일 (그 달에 없는 날짜면 null)
   function stepDate(s, rep, n) {
     const d = new Date(s + 'T00:00:00'), day = d.getDate();
@@ -1017,16 +1040,19 @@
   };
   $('dlgForm').onsubmit = e => {
     e.preventDefault();
-    const text = $('fText').value.trim();
+    const text = $('fText').value.trim(); let timeFix = '';
     if (!text) { $('fText').focus(); return; }
     lastCat = st.cat; try { localStorage.setItem(KEY + '-cat', lastCat); } catch (e) {}
     if (st.kind === 'ev') {
       const a = $('fStart').value; let b = $('fEnd').value || a;
       if (!a) { $('fStart').focus(); return; }
       if (b < a) b = a;
-      let t1 = $('fSt').value, t2 = t1 ? $('fEt').value || plusHour(t1) : '';
-      if (t1 && a === b && t2 <= t1) t2 = plusHour(t1);
-      const data = { text, start: a, end: b, cat: st.cat, note: $('fNote').value.trim(), st: t1, et: t2, rep: st.rep };
+      let t1 = $('fSt').value, t2 = t1 ? $('fEt').value : '', note = $('fNote').value.trim();
+      // 시간을 안 골랐는데 메모에 시간이 적혀 있으면 그 시간으로 맞추고 메모에서는 지움
+      const mt = t1 ? null : memoTime(note);
+      if (mt) { t1 = mt.st; t2 = mt.et; note = mt.rest; timeFix = `시간을 ${t1}${t2 ? '–' + t2 : ''}(으)로 맞추고 메모에서 지웠어요`; }
+      if (t1 && t2 && a === b && t2 <= t1) t2 = '';   // 끝 시간이 없거나 맞지 않으면 시작 시간만
+      const data = { text, start: a, end: b, cat: st.cat, note, st: t1, et: t2, rep: st.rep };
       const it = st.editing;
       if (it) {
         // 반복 일정의 한 회차를 열어 고친 경우: 날짜를 옮긴 만큼 전체를 옮김
@@ -1046,6 +1072,7 @@
     }
     closeDlg();
     if (!seen({ cat: st.cat })) toast(`${CATS[st.cat]} 분류로 저장했어요 · 지금은 숨겨져 있어요`);
+    if (timeFix) toast(timeFix);
   };
   // ＋ 버튼: 일정 목록을 보고 있으면 일정을, 아니면 할 일을 만듦 (창 안에서 바꿀 수도 있음)
   $('newBtn').onclick = $('fab').onclick = () => {
@@ -1670,7 +1697,8 @@
     let d; try { d = JSON.parse(f.description || ''); if (!d || typeof d !== 'object' || Array.isArray(d)) throw 0; } catch (x) { d = { memo: f.description || '' }; }
     const note = String(d.memo || '').trim(); delete d.memo;
     const rr = f.rrule || '', m = /^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)$/.exec(rr);
-    return { text: (f.summary || '').trim(), start, end, st: haT(f.start), et: haT(f.end), note, rep: rr ? (m ? m[1] : 'X') : '',
+    let et = haT(f.end); if (f.start.dateTime && new Date(f.end.dateTime) - new Date(f.start.dateTime) <= 60000) et = '';   // 1분 이하는 끝 시간 없는 일정
+    return { text: (f.summary || '').trim(), start, end, st: haT(f.start), et, note, rep: rr ? (m ? m[1] : 'X') : '',
       occ: rr && !m ? list.map(x => haD(x.start)) : undefined, ha: { k, uid, d, loc: f.location || '', rr } };
   }
   // 이 앱 형식 → 우리집 달력 형식
@@ -1679,7 +1707,7 @@
     const h = e.ha || {}, d = { notify: false, by: h.d ? '' : ha.me || '', ...(h.d || {}), memo: e.note || '' };
     if (h.d) d.ed = ha.me || '';
     const ev = { summary: e.text, description: JSON.stringify(d) };
-    if (e.st) { ev.dtstart = tzIso(e.start, e.st); ev.dtend = tzIso(e.end, e.et || e.st); }
+    if (e.st) { ev.dtstart = tzIso(e.start, e.st); ev.dtend = tzIso(e.end, e.et || plusMin(e.st)); }   // 끝 시간이 없으면 1분짜리로 올림 (달력이 길이 0은 받지 않음)
     else { ev.dtstart = e.start; ev.dtend = shiftDay(e.end, 1); }
     if (FREQ[e.rep]) ev.rrule = 'FREQ=' + e.rep; else if (e.rep === 'X' && h.rr) ev.rrule = h.rr;
     if (h.loc) ev.location = h.loc;
