@@ -647,7 +647,7 @@
   </div>
 
   <footer>
-    <span class="ver">v20</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v21</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -948,6 +948,8 @@
     $('fAllDay').hidden = !$('fSt').value && !$('fEt').value;
     repChips.forEach(c => { c.classList.toggle('on', c.dataset.rep === st.rep); if (c.dataset.rep === 'X') c.hidden = st.rep !== 'X'; });
     $('haHint').hidden = !(ev && st.cat === 'family' && haOn());
+    const hd = (st.editing && st.editing.ha && st.editing.ha.d) || {};
+    $('haHint').textContent = [hd.by && '작성 ' + hd.by, hd.ed && '수정 ' + hd.ed].filter(Boolean).join(' · ') || '가정 일정은 우리집 달력(일반)에도 올라가요';
   }
   const repChips = [...document.querySelectorAll('[data-rep]')];
   repChips.forEach(c => c.onclick = () => { st.rep = c.dataset.rep; syncDlg(); });
@@ -1673,7 +1675,10 @@
   }
   // 이 앱 형식 → 우리집 달력 형식
   function toHa(e) {
-    const h = e.ha || {}, ev = { summary: e.text, description: JSON.stringify({ notify: false, by: '', ...(h.d || {}), memo: e.note || '' }) };
+    // 새로 만들면 작성자, 고치면 수정자에 이 기기의 홈어시스턴트 사용자 이름을 적음
+    const h = e.ha || {}, d = { notify: false, by: h.d ? '' : ha.me || '', ...(h.d || {}), memo: e.note || '' };
+    if (h.d) d.ed = ha.me || '';
+    const ev = { summary: e.text, description: JSON.stringify(d) };
     if (e.st) { ev.dtstart = tzIso(e.start, e.st); ev.dtend = tzIso(e.end, e.et || e.st); }
     else { ev.dtstart = e.start; ev.dtend = shiftDay(e.end, 1); }
     if (FREQ[e.rep]) ev.rrule = 'FREQ=' + e.rep; else if (e.rep === 'X' && h.rr) ev.rrule = h.rr;
@@ -1713,6 +1718,7 @@
     let sock = null; const S = async () => sock || (sock = await haSocket());
     try {
       const t0 = ymd(today0()), w0 = shiftDay(t0, -HA_PAST), w1 = shiftDay(t0, HA_AHEAD);
+      if (!ha.me) { try { ha.me = ((await (await S()).call({ type: 'auth/current_user' })) || {}).name || ''; saveHa(); } catch (x) { if (x.message !== 'fail') throw x; } }
       // 1) 이 앱에서 지운 일정을 저쪽에서도 지움
       while (haDel.length) {
         const d = haDel[0];
