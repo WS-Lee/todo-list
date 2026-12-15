@@ -594,9 +594,14 @@
   li.evrow .sub{flex:none;max-width:62%;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:3px;margin-top:0}
   li.evrow .sub>span:last-child{flex:none;max-width:100%;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* 메모 게시판 */
-  .memosec{grid-column:1/-1;min-width:0}
-  #listView:not(.memomode) .memosec,#listView.memomode .tdsec,#listView.memomode .evsec{display:none}
-  .board{position:relative;height:calc(100dvh - 210px);min-height:300px;overflow:auto;border-radius:18px;border:7px solid #8C6845;background:#BA9166;box-shadow:inset 0 0 0 1px rgba(60,35,15,.4),0 12px 30px -18px rgba(60,40,15,.55);scrollbar-width:thin;scrollbar-color:rgba(60,35,15,.35) transparent}
+  /* 화면의 88%를 차지하는 팝업. 바깥은 흐려짐 */
+  #memoDlg{width:88vw;height:88dvh;max-width:none;max-height:none;margin:auto;border-radius:24px;overflow:hidden;background:var(--card)}
+  #memoDlg[open]{display:flex;flex-direction:column;animation:pop .2s ease-out}
+  .memohead{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 10px 22px}
+  .memohead h3{margin:0 auto 0 0;font-family:var(--serif);font-size:17px;font-weight:500;letter-spacing:-.02em}
+  .memohead .btn{padding:8px 14px;font-size:13px}
+  #memoDlg .board{flex:1;min-height:0;margin:0 12px 12px}
+  .board{position:relative;overflow:auto;border-radius:18px;border:7px solid #8C6845;background:#BA9166;box-shadow:inset 0 0 0 1px rgba(60,35,15,.4),0 12px 30px -18px rgba(60,40,15,.55);scrollbar-width:thin;scrollbar-color:rgba(60,35,15,.35) transparent}
   .boardin{position:relative;min-width:100%;min-height:100%;background-color:#BA9166;background-image:radial-gradient(rgba(84,52,24,.24) 1px,transparent 1.7px),radial-gradient(rgba(255,236,205,.22) 1px,transparent 1.6px),radial-gradient(rgba(84,52,24,.13) 1.4px,transparent 2.2px);background-size:9px 9px,13px 13px,23px 23px;background-position:0 0,4px 6px,11px 3px}
   .memoempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:13px;line-height:1.7;color:rgba(255,243,222,.85);pointer-events:none}
   .memoempty[hidden]{display:none}
@@ -613,10 +618,6 @@
   .mtext{flex:1;min-height:0;width:100%;border:none;background:none;resize:none;outline:none;padding:8px 10px 14px;font:inherit;font-size:13px;line-height:1.5;color:inherit;scrollbar-width:thin}
   .mtext::placeholder{color:rgba(0,0,0,.28)}
   .mresize{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 58%,rgba(0,0,0,.24) 58%,rgba(0,0,0,.24) 64%,transparent 64%,transparent 74%,rgba(0,0,0,.24) 74%,rgba(0,0,0,.24) 80%,transparent 80%)}
-  @media (min-width:641px){
-    #listView.memomode{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
-    #listView.memomode .memosec,#listView.memomode .board{height:100%}
-  }
   /* 꾹 눌러 순서 바꾸기 */
   #listTodo li,#listLong li{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .card li.dragging{z-index:2;background:var(--card);border-radius:14px;box-shadow:0 12px 30px -10px rgba(50,40,20,.45);transform:scale(1.02);transition:none}
@@ -652,7 +653,6 @@
       <h2><button class="toggle" id="doneToggle">완료<span class="n" id="nDone"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="linkbtn" id="clearDone">비우기</button></h2>
       <ul class="card" id="listDone"></ul>
     </section>
-    <section class="memosec"><div class="board" id="board"><div class="boardin" id="boardIn"><div class="memoempty" id="memoEmpty">＋ 를 누르거나 빈 곳을 두 번 눌러<br>메모를 붙여요</div></div></div></section>
     <section class="sec evsec"><h2><span>진행 중<span class="n" id="nNow"></span></span></h2><ul class="card" id="listNow"></ul></section>
     <section class="sec evsec"><h2><span>다가오는 일정<span class="n" id="nNext"></span></span></h2><ul class="card" id="listNext"></ul></section>
     <section class="sec evsec donecol" id="pastSec">
@@ -684,7 +684,7 @@
   </div>
 
   <footer>
-    <span class="ver">v24</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v25</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -696,7 +696,7 @@
   <div class="tabs">
     <button data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg>할 일</button>
     <button data-view="ev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg>일정</button>
-    <button data-view="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v10l-5 5H5z"/><path d="M19 14.5h-5v5"/></svg>메모</button>
+    <button id="memoTab" data-view="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v10l-5 5H5z"/><path d="M19 14.5h-5v5"/></svg>메모</button>
     <button data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>달력</button>
   </div>
   <button class="plus" id="fab" title="만들기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -708,7 +708,7 @@
   <span class="sep"></span>
   <button class="tile sys" data-pane="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="7" r="1.6"/><circle cx="5.5" cy="17" r="1.6"/><path d="M11 7h8M11 17h8"/></svg><em>할 일</em></button>
   <button class="tile sys" data-pane="ev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h8M9.5 12h10M5.5 17h6"/></svg><em>일정</em></button>
-  <button class="tile sys" data-pane="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v10l-5 5H5z"/><path d="M19 14.5h-5v5"/></svg><em>메모</em></button>
+  <button class="tile sys" id="memoTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v10l-5 5H5z"/><path d="M19 14.5h-5v5"/></svg><em>메모</em></button>
   <button class="tile sys" data-pane="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><em>달력</em></button>
   <button class="tile sys" id="swapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg><em>좌우 바꾸기</em></button>
   <span class="sep"></span>
@@ -746,6 +746,11 @@
       <button type="button" class="btn primary" id="appsClose">닫기</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="memoDlg">
+  <div class="memohead"><h3>메모</h3><button type="button" class="btn primary" id="memoAdd">＋ 메모 붙이기</button><button type="button" class="btn" id="memoClose">닫기</button></div>
+  <div class="board" id="board"><div class="boardin" id="boardIn"><div class="memoempty" id="memoEmpty">"＋ 메모 붙이기"를 누르거나 빈 곳을 두 번 눌러<br>메모를 붙여요</div></div></div>
 </dialog>
 
 <dialog id="haDlg">
@@ -1146,8 +1151,7 @@
   // ＋ 버튼: 일정 목록을 보고 있으면 일정을, 아니면 할 일을 만듦 (창 안에서 바꿀 수도 있음)
   $('newBtn').onclick = $('fab').onclick = () => {
     const listOn = phone.matches ? mview === 'list' : show.list;
-    if (listOn && lmode === 'memo') addMemo();
-    else if (listOn && lmode === 'ev') openDlg(null, {}, 'ev');
+    if (listOn && lmode === 'ev') openDlg(null, {}, 'ev');
     else openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
   };
 
@@ -1378,7 +1382,7 @@
     const L = JSON.parse(localStorage.getItem(KEY + '-layout')) || {};
     if (L.list === false && L.cal !== false) show.list = false;
     if (L.cal === false && L.list !== false) show.cal = false;
-    swapped = !!L.swapped; split = L.split || {}; if (L.lmode === 'ev' || L.lmode === 'memo') lmode = L.lmode;
+    swapped = !!L.swapped; split = L.split || {}; if (L.lmode === 'ev') lmode = 'ev';
     const old = +localStorage.getItem(KEY + '-split'); if (old && !split.h) split.h = old;
   } catch (e) {}
   const saveLayout = () => { try { localStorage.setItem(KEY + '-layout', JSON.stringify({ ...show, swapped, split, lmode })); } catch (e) {} };
@@ -1418,8 +1422,7 @@
       b.classList.toggle('on', p === 'cal' ? show.cal : show.list && (p === 'list' ? 'todo' : p) === lmode);
     });
     $('listView').classList.toggle('evmode', lmode === 'ev');
-    $('listView').classList.toggle('memomode', lmode === 'memo');
-    $('newBtn').querySelector('em').textContent = !show.list || lmode === 'todo' ? '할 일 만들기' : lmode === 'ev' ? '일정 만들기' : '메모 붙이기';
+    $('newBtn').querySelector('em').textContent = lmode === 'ev' && show.list ? '일정 만들기' : '할 일 만들기';
     $('listView').hidden = !vis('list');
     $('rightPane').hidden = !vis('cal');
     layout();
@@ -1428,9 +1431,10 @@
   phone.addEventListener('change', () => { applyView(); render(); });
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
     const v = b.dataset.view;
+    if (v === 'memo') return;   // 메모는 팝업 (아래에서 따로 엶)
     if (v === 'cal') mview = 'cal';
     else { mview = 'list'; lmode = v === 'list' ? 'todo' : v; saveLayout(); }
-    applyView(); scrollTo(0, 0); sizeBoard();
+    applyView(); scrollTo(0, 0);
   });
   // 독: 할 일 · 일정은 같은 칸을 번갈아 쓰고, 이미 보고 있는 것을 누르면 그 칸을 끔
   document.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => {
@@ -1438,7 +1442,7 @@
     if (p === 'cal') return togglePane('cal');
     const m = p === 'list' ? 'todo' : p;
     if (show.list && lmode === m) return togglePane('list');
-    lmode = m; show.list = true; saveLayout(); applyView(); sizeBoard();
+    lmode = m; show.list = true; saveLayout(); applyView();
   });
   $('swapBtn').onclick = () => { show.list = show.cal = true; swapped = !swapped; saveLayout(); applyView(); };
   new ResizeObserver(() => layout()).observe(mainEl);
@@ -2021,6 +2025,12 @@
   boardIn.addEventListener('pointerdown', e => { if (e.target === boardIn) boardIn.querySelectorAll('.stk.sel').forEach(x => x.classList.remove('sel')); });
   boardIn.addEventListener('dblclick', e => { if (e.target === boardIn) addMemo(e.offsetX - 20, e.offsetY - 13); });
   renderMemos();
+  // 메모는 팝업으로 열림 (할 일 · 달력 자리를 차지하지 않음)
+  const memoDlg = $('memoDlg');
+  $('memoTab').onclick = $('memoTile').onclick = () => { memoDlg.showModal(); sizeBoard(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); };
+  $('memoClose').onclick = () => memoDlg.close();
+  $('memoAdd').onclick = () => addMemo();
+  memoDlg.addEventListener('click', e => { if (e.target === memoDlg) memoDlg.close(); });   // 바깥을 누르면 닫힘
 
   // ---------- 백업 ----------
   $('exportBtn').onclick = () => {
