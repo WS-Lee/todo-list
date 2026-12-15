@@ -614,7 +614,9 @@
   .mdot{width:13px;height:13px;border-radius:50%;border:1px solid rgba(0,0,0,.2);padding:0}
   .mdot.on{box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}
   .mdel{visibility:hidden;border:none;background:none;font-size:17px;line-height:1;color:rgba(0,0,0,.45);padding:0 6px;height:26px}
-  .stk.sel .mdots,.stk.sel .mdel{visibility:visible}
+  .mfs{visibility:hidden;border:none;background:none;padding:0 4px;height:26px;font-size:10px;line-height:1;color:rgba(0,0,0,.55)}
+  .mfs.big{font-size:15px}
+  .stk.sel .mdots,.stk.sel .mdel,.stk.sel .mfs{visibility:visible}
   .mtext{flex:1;min-height:0;width:100%;border:none;background:none;resize:none;outline:none;padding:8px 10px 14px;font:inherit;font-size:13px;line-height:1.5;color:inherit;scrollbar-width:thin}
   .mtext::placeholder{color:rgba(0,0,0,.28)}
   .mresize{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 58%,rgba(0,0,0,.24) 58%,rgba(0,0,0,.24) 64%,transparent 64%,transparent 74%,rgba(0,0,0,.24) 74%,rgba(0,0,0,.24) 80%,transparent 80%)}
@@ -622,7 +624,7 @@
   #listTodo li,#listLong li{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .card li.dragging{z-index:2;background:var(--card);border-radius:14px;box-shadow:0 12px 30px -10px rgba(50,40,20,.45);transform:scale(1.02);transition:none}
   .card.sorting li.nodrop{opacity:.32}
-  .card.sorting{overflow:visible}
+  .card.capped{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
   /* [대괄호] 자동 완성 */
   .titlewrap{position:relative}
   .ghost{position:absolute;left:0;top:0;right:0;font-size:17px;padding:2px 0 10px;white-space:pre;overflow:hidden;pointer-events:none;line-height:normal}
@@ -684,7 +686,7 @@
   </div>
 
   <footer>
-    <span class="ver">v25</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v26</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -1317,7 +1319,22 @@
     // 폰은 자리가 좁아 짧게. 숨긴 것이 있으면 그 사실을 먼저 보여 줌
     $('heroSub').textContent = !phone.matches ? full : `남은 일 ${left}` + (hidLeft ? ` · 숨김 ${hidLeft}` : urgent ? ` · 오늘 ${urgent}` : '');
     $('heroSub').title = full;
+    capLists();
     renderCal();
+  }
+  // 목록이 길어져도 전체 화면이 밀리지 않게: 할 일은 10줄, 장기 과제는 3줄, 완료는 5줄까지만 보이고 나머지는 칸 안에서 스크롤.
+  // 그래도 화면을 넘치면 할 일 줄 수를 더 줄임(적어도 4줄)
+  function capLists() {
+    const lv = $('listView');
+    const cap = (ul, n) => {
+      const li = ul.querySelectorAll('li');
+      const on = li.length > n && li[0].offsetHeight > 0;
+      ul.classList.toggle('capped', on);
+      ul.style.maxHeight = on ? Math.ceil(li[n - 1].getBoundingClientRect().bottom - li[0].getBoundingClientRect().top) + 'px' : '';
+    };
+    cap($('listLong'), 3); cap($('listDone'), 5);
+    const fits = () => (phone.matches ? document.documentElement.scrollHeight <= innerHeight + 1 : lv.scrollHeight <= lv.clientHeight + 1);
+    for (let n = 10; n >= 4; n--) { cap($('listTodo'), n); if (lv.hidden || lv.classList.contains('evmode') || fits()) break; }
   }
   function commit() { save(); render(); }
 
@@ -1426,6 +1443,7 @@
     $('listView').hidden = !vis('list');
     $('rightPane').hidden = !vis('cal');
     layout();
+    capLists();
     renderCal();
   }
   phone.addEventListener('change', () => { applyView(); render(); });
@@ -1445,7 +1463,7 @@
     lmode = m; show.list = true; saveLayout(); applyView();
   });
   $('swapBtn').onclick = () => { show.list = show.cal = true; swapped = !swapped; saveLayout(); applyView(); };
-  new ResizeObserver(() => layout()).observe(mainEl);
+  new ResizeObserver(() => { layout(); capLists(); }).observe(mainEl);
 
   // 가운데 조절 막대 (끌어서 크기 조절, 두 번 누르면 처음 크기)
   sp.onpointerdown = e => {
@@ -1774,11 +1792,10 @@
   showSaved();
 
   // 완료 목록 접기 (폰에서는 처음에 접혀 있음)
-  let doneOpen = innerWidth > 640;
-  try { const v = localStorage.getItem(KEY + '-done'); if (v !== null) doneOpen = v === '1'; } catch (e) {}
+  let doneOpen = false;   // 완료도 접어 둔 채로 시작
   let pastOpen = false;   // 지난 일정은 접어 둔 채로 시작
   const syncDone = () => { $('doneSec').classList.toggle('collapsed', !doneOpen); $('pastSec').classList.toggle('collapsed', !pastOpen); };
-  $('doneToggle').onclick = () => { doneOpen = !doneOpen; try { localStorage.setItem(KEY + '-done', doneOpen ? '1' : '0'); } catch (e) {} syncDone(); };
+  $('doneToggle').onclick = () => { doneOpen = !doneOpen; syncDone(); capLists(); };
   $('pastToggle').onclick = () => { pastOpen = !pastOpen; syncDone(); };
   syncDone();
 
@@ -1956,7 +1973,7 @@
   // ---------- 메모 게시판 ----------
   // 메모지는 게시판 위 아무 데나 붙임. 보이지 않는 20px 격자에 맞춰져 줄이 맞음.
   const GRID = 20, MEMO_COLORS = { y: '#F5E6A3', o: '#F4CFA5', p: '#F2C8CE', v: '#DACDEA', b: '#C5DAEE', g: '#CCE2C0', w: '#FBF7EC' };
-  let memos = [], memoColor = 'y';
+  let memos = [], memoColor = 'y', memoFs = 13;
   try { memos = JSON.parse(localStorage.getItem(KEY + '-memos')) || []; } catch (e) { memos = []; }
   const saveMemos = () => { try { localStorage.setItem(KEY + '-memos', JSON.stringify(memos)); markSaved(); } catch (e) {} };
   const board = $('board'), boardIn = $('boardIn');
@@ -1968,11 +1985,12 @@
   }
   function memoEl(m) {
     const el = document.createElement('div'); el.className = 'stk';
-    el.innerHTML = '<div class="mhead"><span class="mdots"></span><button type="button" class="mdel" title="메모 떼기">×</button></div><textarea class="mtext" placeholder="메모" spellcheck="false"></textarea><i class="mresize"></i>';
+    el.innerHTML = '<div class="mhead"><span class="mdots"></span><button type="button" class="mfs" data-d="-2" title="글씨 작게">가</button><button type="button" class="mfs big" data-d="2" title="글씨 크게">가</button><button type="button" class="mdel" title="메모 떼기">×</button></div><textarea class="mtext" placeholder="메모" spellcheck="false"></textarea><i class="mresize"></i>';
     const head = el.querySelector('.mhead'), ta = el.querySelector('textarea');
     const put = () => {
       Object.assign(el.style, { left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px', zIndex: m.z || 1 });
       el.style.setProperty('--mc', MEMO_COLORS[m.color] || MEMO_COLORS.y);
+      ta.style.fontSize = (m.fs || 13) + 'px';
       el.querySelectorAll('.mdot').forEach(d => d.classList.toggle('on', d.dataset.c === m.color));
     };
     Object.keys(MEMO_COLORS).forEach(c => {
@@ -1981,6 +1999,7 @@
       el.querySelector('.mdots').append(d);
     });
     ta.value = m.text || '';
+    el.querySelectorAll('.mfs').forEach(b => b.onclick = () => { m.fs = Math.max(9, Math.min(33, (m.fs || 13) + (+b.dataset.d))); memoFs = m.fs; put(); saveMemos(); });   // 글씨 크기 9~33
     let t; ta.oninput = () => { m.text = ta.value; clearTimeout(t); t = setTimeout(saveMemos, 300); };
     el.querySelector('.mdel').onclick = () => {
       if ((m.text || '').trim() && !confirm('이 메모를 뗄까요?')) return;
@@ -2004,19 +2023,19 @@
       h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });
     dragger(head, (o, dx, dy) => { m.x = snap(o.x + dx); m.y = snap(o.y + dy); });
-    dragger(el.querySelector('.mresize'), (o, dx, dy) => { m.w = Math.max(140, snap(o.w + dx)); m.h = Math.max(100, snap(o.h + dy)); });
+    dragger(el.querySelector('.mresize'), (o, dx, dy) => { m.w = Math.max(180, snap(o.w + dx)); m.h = Math.max(100, snap(o.h + dy)); });
     put();
     return el;
   }
   function renderMemos() { boardIn.querySelectorAll('.stk').forEach(x => x.remove()); boardIn.append(...memos.map(memoEl)); sizeBoard(); }
   // 새 메모: 자리를 안 정했으면 보이는 곳에서 비어 있는 첫 칸
   function addMemo(x, y) {
-    const w = 160, h = 140;
+    const w = 180, h = 140;
     if (x == null) {
       const cols = Math.max(1, Math.floor((board.clientWidth - 20) / (w + GRID))), hit = (a, b) => memos.some(m => a < m.x + m.w && a + w > m.x && b < m.y + m.h && b + h > m.y);
       find: for (let r = 0; r < 200; r++) for (let c = 0; c < cols; c++) { x = GRID + c * (w + GRID); y = GRID + r * (h + GRID); if (!hit(x, y)) break find; }
     }
-    const m = { id: newId(), x: snap(x), y: snap(y), w, h, color: memoColor, text: '', z: Math.max(0, ...memos.map(k => k.z || 0)) + 1 };
+    const m = { id: newId(), x: snap(x), y: snap(y), w, h, color: memoColor, fs: memoFs, text: '', z: Math.max(0, ...memos.map(k => k.z || 0)) + 1 };
     memos.push(m); saveMemos();
     const el = memoEl(m); boardIn.append(el); sizeBoard();
     boardIn.querySelectorAll('.stk.sel').forEach(k => k.classList.remove('sel')); el.classList.add('sel');
