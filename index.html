@@ -80,6 +80,12 @@
   .chk svg{width:12px;height:12px;opacity:0;transform:scale(.5);transition:all .18s}
   li.done .chk{background:var(--accent);border-color:var(--accent)}
   li.done .chk svg{opacity:1;transform:none}
+  /* 대기 중: 동그라미를 꾹 누르면 주황 테두리에 점 세 개 */
+  .chk{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .chk::before{content:"";position:absolute;inset:-9px}   /* 손가락으로 누르기 쉽게 누르는 자리만 넓힘 */
+  li.wait .chk{border-color:#D18A45;background:#FBF0E2}
+  li.wait .chk svg{opacity:1;transform:none}
+  li.wait .txt{color:var(--muted)}
   .body{flex:1;min-width:0;cursor:pointer}
   .txt{word-break:keep-all;overflow-wrap:anywhere;font-weight:450}
   li.pri .txt{font-weight:550}
@@ -686,7 +692,7 @@
   </div>
 
   <footer>
-    <span class="ver">v26</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v27</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -1160,12 +1166,14 @@
   // ---------- 목록 ----------
   const ICON = {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" fill="#C27A35"><circle cx="4" cy="12" r="2.8"/><circle cx="12" cy="12" r="2.8"/><circle cx="20" cy="12" r="2.8"/></svg>',
     star: on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`,
   };
   const byPriority = (a, b) =>
     (b.star - a.star) ||
     ((a.due ? 0 : 1) - (b.due ? 0 : 1)) ||
     (a.due && b.due ? a.due.localeCompare(b.due) : 0) ||
+    (!!a.wait - !!b.wait) ||   // 같은 날짜 안에서는 대기 중인 일이 아래로
     ((a.ord ?? a.created) - (b.ord ?? b.created));   // ord = 꾹 눌러 옮긴 순서
 
   // 분류 표시. 누르면 다음 분류로 바뀜 (업무만 볼 때는 모두 업무라 생략)
@@ -1202,9 +1210,10 @@
 
   function row(it) {
     const li = document.createElement('li');
-    li.className = (it.done ? 'done ' : '') + (it.star && !it.done ? 'pri' : '');
+    const waiting = it.wait && !it.done;
+    li.className = (it.done ? 'done ' : waiting ? 'wait ' : '') + (it.star && !it.done ? 'pri' : '');
     li.innerHTML = `
-      <button class="chk" title="완료">${ICON.check}</button>
+      <button class="chk" title="${it.done ? '완료 취소' : waiting ? '대기 중 · 누르면 완료, 꾹 누르면 대기 풀기' : '누르면 완료, 꾹 누르면 대기 중'}">${waiting ? ICON.wait : ICON.check}</button>
       <div class="body"><div class="txt"></div><div class="sub"></div></div>
       ${it.done ? '' : `<button class="ico ${it.star ? 'on' : ''}" title="중요">${ICON.star(it.star)}</button>`}`;
     li.querySelector('.txt').textContent = it.text;
@@ -1215,14 +1224,41 @@
       const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
     }
     if (it.mail) { const m = document.createElement('span'); m.textContent = mailText(it.mail); sub.append(m); }
-    li.querySelector('.chk').onclick = () => { it.done = !it.done; it.doneAt = it.done ? Date.now() : null; commit(); };
+    const chk = li.querySelector('.chk');
+    chk.onclick = () => {
+      if (Date.now() - waitAt < 450) return;   // 꾹 눌렀다 뗀 것은 완료로 치지 않음
+      it.done = !it.done; it.doneAt = it.done ? Date.now() : null; delete it.wait; commit();
+    };
+    if (!it.done) armWait(chk, li, it);
     li.querySelector('.body').onclick = () => { if (Date.now() - dragEndAt > 450) openDlg(it); };
     const star = li.querySelector('.ico'); if (star) star.onclick = () => { it.star = !it.star; commit(); };
     return li;
   }
 
+  // ---------- 동그라미를 꾹 눌러 대기 중으로 ----------
+  let waitAt = 0;
+  function armWait(chk, li, it) {
+    let timer = 0, held = false, x0 = 0, y0 = 0;
+    chk.addEventListener('contextmenu', e => e.preventDefault());
+    chk.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      held = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer);
+      timer = setTimeout(() => {   // 모양은 바로 바꾸고, 자리 옮기기는 손을 뗀 뒤에
+        if (!li.isConnected) return;
+        held = true;
+        if (it.wait) delete it.wait; else it.wait = true;
+        save();
+        li.classList.toggle('wait', !!it.wait); chk.innerHTML = it.wait ? ICON.wait : ICON.check;
+        if (navigator.vibrate) navigator.vibrate(12);
+      }, 450);
+    });
+    chk.addEventListener('pointermove', e => { if (!held && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(timer); });
+    const end = () => { clearTimeout(timer); if (held) { held = false; waitAt = Date.now(); setTimeout(render, 0); } };
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => chk.addEventListener(t, end));
+  }
+
   // ---------- 꾹 눌러 순서 바꾸기 (같은 날짜 · 같은 중요 표시끼리만) ----------
-  const sameGroup = (a, b) => !!a.star === !!b.star && (a.due || '') === (b.due || '');
+  const sameGroup = (a, b) => !!a.star === !!b.star && (a.due || '') === (b.due || '') && !!a.wait === !!b.wait;
   let drag = null, dragEndAt = 0;
   document.addEventListener('touchmove', e => { if (drag && drag.on) e.preventDefault(); }, { passive: false });   // 옮기는 동안 화면이 밀리지 않게
   function armDrag(li, it, ul) {
