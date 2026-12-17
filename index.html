@@ -381,6 +381,14 @@
   .sv.on i{background:#43A84D;box-shadow:0 0 0 3px rgba(67,168,77,.2);animation:blink .4s ease-in-out infinite alternate}
   @keyframes blink{to{opacity:.2}}
   .dockzone{display:none}
+  footer button{white-space:nowrap}
+  @media (max-width:640px){footer{gap:9px}.sv{gap:4px;min-width:0}#svText{overflow:hidden;text-overflow:ellipsis}}
+  footer button.ver{position:relative;display:inline-flex;align-items:center;gap:3px;border:none;background:none;padding:0}
+  footer button.ver::before{content:"";position:absolute;inset:-10px -6px}   /* 누르는 자리만 넓힘 */
+  footer button.ver:hover{color:var(--text)}
+  footer button.ver svg{width:11px;height:11px}
+  footer button.ver.busy svg{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
 
   /* 앱 아이콘 */
   .aic{position:relative;flex:none;width:44px;height:44px;border-radius:24%;background:var(--c,#fff);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:600}
@@ -695,7 +703,7 @@
   </div>
 
   <footer>
-    <span class="ver">v28</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v29</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -729,7 +737,7 @@
 </nav>
 
 <div class="toast" id="toast"></div>
-<button class="upd" id="upd"><i></i><b id="updText">새 버전으로 업데이트되었어요</b><span>눌러서 다시 시작</span></button>
+<button class="upd" id="upd"><i></i><b id="updText">새 버전이 나왔어요</b><span>눌러서 새로고침</span></button>
 
 <dialog id="appsDlg">
   <form class="dlg" id="appsForm" autocomplete="off">
@@ -2163,20 +2171,34 @@
 
   // 앱으로 설치·오프라인 사용 (웹 주소로 열었을 때만 작동)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    const hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
-      // 앱을 다시 볼 때마다 새 버전이 있는지 확인
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-    }).catch(() => {});
-    // 새 버전이 설치되면 위에서 알림이 내려오고, 누르면 다시 시작
-    navigator.serviceWorker.addEventListener('controllerchange', async () => {
-      if (!hadController) return;
-      try {
-        const v = (await caches.keys()).map(k => (/^todo-(v\d+)$/.exec(k) || [])[1]).filter(Boolean).pop();
-        if (v) $('updText').textContent = `새 버전(${v})으로 업데이트되었어요`;
-      } catch (e) {}
+    let reg = null, lastCheck = 0;
+    const num = v => +String(v).replace(/\D/g, '') || 0, mine = num($('verNo').textContent);
+    // 서버에 올라간 버전을 읽어 지금 화면보다 새것이면 위에서 알림을 내림. 알림을 누르면 새로고침
+    const check = async () => {
+      lastCheck = Date.now();
+      const res = await fetch('sw.js', { cache: 'no-store' });
+      const m = res.ok && /todo-v(\d+)/.exec(await res.text());
+      if (!m) throw 0;
+      if (+m[1] <= mine) return false;
+      if (reg) reg.update().catch(() => {});
+      $('updText').textContent = `새 버전(v${m[1]})이 나왔어요`;
       $('upd').classList.add('show');
-    });
+      return true;
+    };
+    const quiet = () => { if (!document.hidden && Date.now() - lastCheck > 60000) check().catch(() => {}); };
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(x => { reg = x; }).catch(() => {});
+    quiet();
+    document.addEventListener('visibilitychange', quiet);
+    ['focus', 'pageshow', 'online'].forEach(t => window.addEventListener(t, quiet));
+    setInterval(quiet, 10 * 60 * 1000);   // 켜 둔 채로 써도 10분마다 확인
+    // 왼쪽 아래 버전 표시를 누르면 바로 확인하고, 새 버전이면 새로고침
+    $('verBtn').onclick = async () => {
+      const b = $('verBtn'); if (b.classList.contains('busy')) return;
+      b.classList.add('busy');
+      try { if (await check()) return location.reload(); toast(`지금이 최신 버전이에요 (v${mine})`); }
+      catch (e) { toast('인터넷 연결을 확인해 주세요'); }
+      b.classList.remove('busy');
+    };
   }
   $('upd').onclick = () => location.reload();
 })();
