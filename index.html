@@ -455,10 +455,6 @@
     .daydetail{flex:0 0 32%;min-height:0;display:flex;flex-direction:column}
     .daydetail h2{flex:none}
     .daydetail ul{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-    @container (min-width:620px){
-      .calwrap{flex-direction:row;gap:16px}
-      .daydetail{flex:0 0 clamp(210px,32%,330px);max-height:none}
-    }
     /* 칸이 작으면 점으로 */
     .cal.dots .cell{align-items:center;padding:2px 0;border-top:none;border-radius:10px;gap:2px}
     .cal.dots .dnum{justify-content:center}
@@ -631,6 +627,13 @@
   .card li.dragging{z-index:2;background:var(--card);border-radius:14px;box-shadow:0 12px 30px -10px rgba(50,40,20,.45);transform:scale(1.02);transition:none}
   .card.sorting li.nodrop{opacity:.32}
   .card.capped{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
+  /* 할 일 | 대기 중 구분선 */
+  .waitsep{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:6px;width:100%;height:27px;padding:0 14px;border:none;border-top:1.5px solid #C9BDA4;background:#F6F1E6;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+  .waitsep svg{width:13px;height:13px}
+  .waitsep em{font-style:normal;margin-left:auto;color:var(--warn)}
+  #listLong li:not(.wait)+li.wait::before{left:13px;background:#C9BDA4}
+  .card.tight li{padding-top:2px;padding-bottom:2px}
+  .card.tight .ico{height:27px}
   /* [대괄호] 자동 완성 */
   .titlewrap{position:relative}
   .ghost{position:absolute;left:0;top:0;right:0;font-size:17px;padding:2px 0 10px;white-space:pre;overflow:hidden;pointer-events:none;line-height:normal}
@@ -692,7 +695,7 @@
   </div>
 
   <footer>
-    <span class="ver">v27</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <span class="ver">v28</span><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="exportBtn">백업 저장</button>
     <button class="linkbtn" id="importBtn">백업 불러오기</button>
@@ -1044,7 +1047,7 @@
   };
   catChips.forEach(c => c.onclick = () => { st.cat = c.dataset.cat; syncDlg(); });
   dueChips.forEach(c => c.onclick = () => {
-    if (c === weekChip) { st.weekOpen = true; if (!weekDays().some(x => x[1] === st.due)) st.due = presetDate('week'); }   // 처음에는 일요일, 금 · 토로 바꿀 수 있음
+    if (c === weekChip) { st.weekOpen = true; if (!weekChip.classList.contains('on')) { const w = weekDays(); st.due = (w.find(x => dowOf(x[1]) === 5) || w[w.length - 1])[1]; } }   // 처음에는 금요일(주말이면 일요일), 토 · 일로 바꿀 수 있음
     else { st.weekOpen = false; st.due = c.dataset.due ? presetDate(c.dataset.due) : null; }
     syncDlg();
   });
@@ -1170,10 +1173,10 @@
     star: on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`,
   };
   const byPriority = (a, b) =>
+    (!!a.wait - !!b.wait) ||   // 대기 중인 일은 따로 모아 맨 아래로
     (b.star - a.star) ||
     ((a.due ? 0 : 1) - (b.due ? 0 : 1)) ||
     (a.due && b.due ? a.due.localeCompare(b.due) : 0) ||
-    (!!a.wait - !!b.wait) ||   // 같은 날짜 안에서는 대기 중인 일이 아래로
     ((a.ord ?? a.created) - (b.ord ?? b.created));   // ord = 꾹 눌러 옮긴 순서
 
   // 분류 표시. 누르면 다음 분류로 바뀜 (업무만 볼 때는 모두 업무라 생략)
@@ -1301,10 +1304,26 @@
     });
   }
 
+  // 할 일과 대기 중 사이의 구분선. 아래로 밀려나 있으면 칸 바닥에 붙어 있고, 누르면 대기 중인 일로 감
+  const SOON_DAYS = 3, isSoon = it => !!it.due && daysLeft(it.due) <= SOON_DAYS;
+  function waitSep(ul, list) {
+    const b = document.createElement('button'), soon = list.filter(isSoon).length;
+    b.type = 'button'; b.className = 'waitsep'; b.title = '누르면 대기 중인 일 보기';
+    b.innerHTML = `${ICON.wait}<span>대기 중 ${list.length}</span>${soon ? `<em>${SOON_DAYS}일 안 ${soon}</em>` : ''}`;
+    b.onclick = () => {
+      const w = ul.querySelector('li.wait'), end = ul.scrollHeight - ul.clientHeight;
+      const top = Math.min(end, w.getBoundingClientRect().top - ul.getBoundingClientRect().top + ul.scrollTop - b.offsetHeight);
+      ul.scrollTo({ top: Math.abs(ul.scrollTop - top) < 4 ? 0 : top, behavior: 'smooth' });
+    };
+    return b;
+  }
+
   // hid = 필터로 숨긴 개수. 내용은 전혀 보여 주지 않고 몇 개 있다는 것만 알림
   function fill(ul, list, emptyMsg, hid = 0) {
     const sortable = ul.id === 'listTodo' || ul.id === 'listLong';
     const kids = list.map(x => { const li = x.start ? evRow(x) : row(x); li._it = x; if (sortable) armDrag(li, x, ul); return li; });
+    const firstWait = ul.id === 'listTodo' ? list.findIndex(x => x.wait) : -1;
+    if (firstWait >= 0) kids.splice(firstWait, 0, waitSep(ul, list.slice(firstWait)));
     if (hid) kids.push(Object.assign(document.createElement('div'), { className: 'hidrow', textContent: `${hidName()} ${hid}개 숨김` }));
     else if (!kids.length) kids.push(Object.assign(document.createElement('div'), { className: 'empty', textContent: emptyMsg }));
     ul.replaceChildren(...kids);
@@ -1368,9 +1387,22 @@
       ul.classList.toggle('capped', on);
       ul.style.maxHeight = on ? Math.ceil(li[n - 1].getBoundingClientRect().bottom - li[0].getBoundingClientRect().top) + 'px' : '';
     };
-    cap($('listLong'), 3); cap($('listDone'), 5);
-    const fits = () => (phone.matches ? document.documentElement.scrollHeight <= innerHeight + 1 : lv.scrollHeight <= lv.clientHeight + 1);
-    for (let n = 10; n >= 4; n--) { cap($('listTodo'), n); if (lv.hidden || lv.classList.contains('evmode') || fits()) break; }
+    const todo = $('listTodo'), long = $('listLong'), keep = [todo, long].map(u => u.scrollTop);
+    const rows = [...todo.querySelectorAll('li')], act = rows.filter(l => !l.classList.contains('wait')).length;
+    const need = rows.slice(0, act).reduce((m, l, i) => (isSoon(l._it) ? i + 1 : m), 0);   // 3일 안 일이 모두 보이는 줄 수
+    const tight = on => { todo.classList.toggle('tight', on); long.classList.toggle('tight', on); };
+    const capTodo = n => {
+      cap(todo, n);
+      const sep = todo.querySelector('.waitsep');   // 바닥에 붙는 구분선이 마지막 줄을 가리지 않게
+      if (sep && todo.style.maxHeight && (!act || n <= act)) todo.style.maxHeight = parseFloat(todo.style.maxHeight) + sep.offsetHeight + 'px';
+    };
+    const fits = () => lv.hidden || lv.classList.contains('evmode') || (phone.matches ? document.documentElement.scrollHeight <= innerHeight + 1 : lv.scrollHeight <= lv.clientHeight + 1);
+    const tryFit = (from, to, l, t) => { tight(t); cap(long, l); for (let n = from; n >= to; n--) { capTodo(n); if (fits()) return true; } return false; };
+    cap($('listDone'), 5);
+    const want = Math.max(4, need);
+    // 자리가 모자라면: 할 일 줄 수 → 줄 높이 → 장기 과제 줄 수 순으로 줄이고, 그래도 안 되면 할 일도 스크롤
+    tryFit(Math.max(10, want), want, 3, false) || (need > 4 && (tryFit(want, want, 3, true) || tryFit(want, want, 2, true) || tryFit(want, 4, 1, true)));
+    [todo, long].forEach((u, i) => { u.scrollTop = keep[i]; });
   }
   function commit() { save(); render(); }
 
