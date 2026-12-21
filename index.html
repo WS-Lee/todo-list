@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="todo-server" content="">
 <meta name="theme-color" content="#F6F2E8">
 <title>할 일</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -714,7 +715,7 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v30</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v31</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -782,18 +783,28 @@
   <div class="board" id="board"><div class="boardin" id="boardIn"><div class="memoempty" id="memoEmpty">"＋ 메모 붙이기"를 누르거나 빈 곳을 두 번 눌러<br>메모를 붙여요</div></div></div>
 </dialog>
 
+<dialog id="loginDlg">
+  <form class="dlg" id="loginForm">
+    <div class="dhead"><h3>할 일 · 암호</h3></div>
+    <p class="hahelp">이 기기에서 처음 열 때 한 번만 넣으면 돼요. 암호는 맥의 할 일 폴더 → data → passcode.txt 에 있어요.</p>
+    <input class="hain" type="password" id="loginCode" placeholder="암호" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <p class="hahelp err" id="loginMsg"></p>
+    <div class="actions"><span class="sp"></span><button type="submit" class="btn primary" id="loginGo">들어가기</button></div>
+  </form>
+</dialog>
+
 <dialog id="bkDlg">
   <div class="dlg" style="--kc:var(--text)">
     <div class="dhead"><h3>백업</h3></div>
     <p class="hahelp" id="bkMsg"></p>
-    <div class="field"><label>되살리기<button type="button" class="linkbtn" id="bkNow">지금 백업</button></label><div class="bklist" id="bkList"></div></div>
+    <div class="field"><label>되살리기 (없는 것만 다시 넣어요)<button type="button" class="linkbtn" id="bkNow">지금 백업</button></label><div class="bklist" id="bkList"></div></div>
     <form class="field" id="ghForm" autocomplete="off"><label>깃 (GitHub 비공개 저장소)<button type="button" class="linkbtn" id="ghOff">연결 끊기</button></label>
       <div class="ghrow"><input class="hain" type="password" id="ghTok" placeholder="깃 열쇠 붙여 넣기" autocomplete="off"><button type="submit" class="chip" id="ghGo">연결</button></div>
       <p class="hahelp" id="ghMsg"></p></form>
     <div class="field"><label>이 기기의 파일</label>
       <label class="bkauto"><input type="checkbox" id="bkFile"> 하루에 한 번 다운로드 폴더에 자동 저장</label>
       <div class="chips"><button type="button" class="chip" id="exportBtn">파일로 저장</button><button type="button" class="chip" id="importBtn">파일 불러오기</button></div></div>
-    <p class="hahelp">크롬에서 '쿠키 및 사이트 데이터'를 지우면 이 앱의 내용도 지워져요. 그때는 가정 달력이나 깃을 다시 연결하거나 파일을 불러와서 되살려요.</p>
+    <p class="hahelp" id="bkWarn">크롬에서 '쿠키 및 사이트 데이터'를 지우면 이 앱의 내용도 지워져요. 그때는 가정 달력이나 깃을 다시 연결하거나 파일을 불러와서 되살려요.</p>
     <div class="actions"><span class="sp"></span><button type="button" class="btn" id="bkClose">닫기</button></div>
   </div>
 </dialog>
@@ -891,6 +902,9 @@
 <script>
 (() => {
   const KEY = 'todo-dex-v1';
+  // 맥 서버(server.mjs)에서 열었으면 1: 데이터 원본은 맥에 있고, 이 기기에는 사본을 둠
+  const SRV = document.querySelector('meta[name="todo-server"]').content === '1';
+  let srvReady = false;
   const $ = id => document.getElementById(id);
   let items = [];
   try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
@@ -1057,7 +1071,7 @@
     $('evTime').textContent = $('fSt').value ? '' : '종일';
     $('fAllDay').hidden = !$('fSt').value && !$('fEt').value;
     repChips.forEach(c => { c.classList.toggle('on', c.dataset.rep === st.rep); if (c.dataset.rep === 'X') c.hidden = st.rep !== 'X'; });
-    $('haHint').hidden = !(ev && st.cat === 'family' && haOn());
+    $('haHint').hidden = !(ev && st.cat === 'family' && (SRV || haOn()));
     const hd = (st.editing && st.editing.ha && st.editing.ha.d) || {};
     $('haHint').textContent = [hd.by && '작성 ' + hd.by, hd.ed && '수정 ' + hd.ed].filter(Boolean).join(' · ') || '가정 일정은 우리집 달력(일반)에도 올라가요';
   }
@@ -1178,14 +1192,14 @@
         if (it.rep && st.rep && st.occ) { const mv = daysBetween(st.occ.start, a); data.start = shiftDay(it.start, mv); data.end = shiftDay(data.start, daysBetween(a, b)); }
         if (data.rep !== it.rep) delete it.occ;
         if (it.ha && st.cat !== 'family') haForget(it);   // 가정에서 다른 분류로 옮기면 우리집 달력에서는 빠짐
-        Object.assign(it, data);
+        Object.assign(it, data); if (!events.includes(it)) events.push(it);
         if (it.ha) it.ha.dirty = 1;
       } else events.push({ id: newId(), created: Date.now(), ...data });
       commitEv(); haSoon();
     } else {
       const from = $('fFrom').value.trim(), md = $('fMailDate').value || null;
       const data = { text, due: st.due, star: st.star, long: st.long, cat: st.cat, mail: from || md ? { from, date: md } : null };
-      if (st.editing) Object.assign(st.editing, data);
+      if (st.editing) { Object.assign(st.editing, data); if (!items.includes(st.editing)) items.push(st.editing); }
       else items.push({ id: newId(), done: false, created: Date.now(), doneAt: null, ...data });
       commit();
     }
@@ -1879,19 +1893,25 @@
 
   // ---------- 저장 표시 ----------
   let lastSaved = 0, svT;
+  const srv = { state: '', git: null, ha: null };   // 맥 서버 상태
+  function srvUi() {
+    $('sv').title = '고치면 맥에 저장되고, 이 기기에도 사본이 남아요'; $('sv').classList.remove('on');
+    $('svText').textContent = srv.state === 'ok' ? '맥과 맞춤 ' + fmtSaved(lastSaved) : srv.state === 'off' ? '맥과 끊김' : srv.state === 'login' ? '암호 필요' : '맥에 잇는 중';
+  }
   var bkReady = false;   // 백업 준비가 끝난 뒤부터 고칠 때마다 백업 (var: 준비 전에 불려도 괜찮게)
   try { lastSaved = +localStorage.getItem(KEY + '-saved') || 0; } catch (e) {}
   const fmtSaved = t => {
     const d = new Date(t), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
     return ymd(d) === ymd(new Date()) ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
   };
-  const showSaved = () => { $('sv').classList.remove('on'); $('svText').textContent = lastSaved ? '저장 ' + fmtSaved(lastSaved) : '자동 저장'; };
+  const showSaved = () => { if (SRV) return srvUi(); $('sv').classList.remove('on'); $('svText').textContent = lastSaved ? '저장 ' + fmtSaved(lastSaved) : '자동 저장'; };
   function markSaved() {
     lastSaved = Date.now();
     try { localStorage.setItem(KEY + '-saved', lastSaved); } catch (e) {}
     $('sv').classList.add('on'); $('svText').textContent = '저장 중…';
     clearTimeout(svT); svT = setTimeout(showSaved, 1300);
     if (bkReady) bkSoon();
+    if (srvReady) srvSoon();
   }
   showSaved();
 
@@ -1922,7 +1942,8 @@
   let ha = {}, haDel = [];
   try { ha = JSON.parse(localStorage.getItem(KEY + '-ha')) || {}; } catch (e) {}
   try { haDel = JSON.parse(localStorage.getItem(KEY + '-hadel')) || []; } catch (e) {}
-  const saveHa = () => { try { localStorage.setItem(KEY + '-ha', JSON.stringify(ha)); localStorage.setItem(KEY + '-hadel', JSON.stringify(haDel)); } catch (e) {} };
+  if (SRV) { ha = {}; haDel = []; }   // 맥 서버가 대신 맞춤
+  const saveHa = () => { if (SRV) { haDel = []; return; } try { localStorage.setItem(KEY + '-ha', JSON.stringify(ha)); localStorage.setItem(KEY + '-hadel', JSON.stringify(haDel)); } catch (e) {} };
   function haOn() { return !!(ha.url && ha.token); }
   let haBusy = false, haAgain = false, haTimer = 0, haState = '', haTried = 0;
   // 이 일정을 우리집 달력에서 지우도록 적어 둠
@@ -2032,6 +2053,7 @@
     if (haAgain) haSoon();
   }
   function haUi() {
+    if (SRV) { $('haBtn').hidden = true; return; }
     const b = $('haBtn');
     b.textContent = !haOn() ? '가정 달력 연결' : haBusy ? '가정 달력 맞추는 중…' : haState === 'auth' ? '가정 달력 · 열쇠 확인' : haState === 'off' ? '가정 달력 · 연결 안 됨' : '가정 달력 ✓';
     b.title = ha.last ? `마지막으로 맞춘 때: ${new Date(ha.last).toLocaleString('ko-KR')}` : '';
@@ -2169,7 +2191,7 @@
   const bkCall = (sock, m) => Promise.race([sock.call(m), new Promise((_, j) => setTimeout(() => j(new Error('net')), 15000))]);
   const bkGet = async (sock, key) => ((await bkCall(sock, { type: 'frontend/get_user_data', key })) || {}).value;
   const bkSet = (sock, key, value) => bkCall(sock, { type: 'frontend/set_user_data', key, value });
-  function bkSoon() { clearTimeout(bkT); bkT = setTimeout(() => { bkRun(); ghRun(); }, 4000); bkArmFile(); }
+  function bkSoon() { if (SRV) { bkArmFile(); return; } clearTimeout(bkT); bkT = setTimeout(() => { bkRun(); ghRun(); }, 4000); bkArmFile(); }
   // 깃 백업: 비공개 저장소에 기기마다 파일 하나. 고친 기록이 커밋으로 모두 남음. 열쇠는 이 기기에만 저장
   const GH = 'https://api.github.com', GH_REPO = '/repos/WS-Lee/todo-backup';
   let gh = {}, ghBusy = false, ghErr = '';
@@ -2233,12 +2255,17 @@
     } finally { sock.close(); }
     return out;
   }
+  async function srvFind() {
+    const d = await srvCall('/api/backups');
+    return d.list.map(v => ({ at: v.at, dev: bk.dev, n: `할 일 ${v.i} · 일정 ${v.e} · 메모 ${v.m}`, src: v.name[0] === 'b' ? '날짜별' : '고치기 전', load: () => srvCall('/api/backup/' + v.name) }));
+  }
   async function bkFind() {   // 집 서버와 깃에 있는 백업 목록 (최근 것부터). 한쪽이 안 되면 되는 쪽만
+    if (SRV) return (await srvFind()).sort((x, y) => y.at - x.at);
     const all = await Promise.allSettled([...(haOn() ? [haFind()] : []), ...(gh.token ? [ghFind()] : [])]);
     if (all.length && all.every(x => x.status === 'rejected')) throw new Error('net');
     return all.flatMap(x => x.value || []).sort((x, y) => y.at - x.at);
   }
-  const bkOn = () => haOn() || !!gh.token;
+  const bkOn = () => SRV || haOn() || !!gh.token;
   // 되살리기는 합치기: 지금 있는 것은 그대로 두고, 없는 것만 넣음
   function bkMerge(d) {
     const fresh = bkEmpty(), add = (cur, list, ok) => { const ids = new Set(cur.map(x => x.id)), n = (Array.isArray(list) ? list : []).filter(x => x && !ids.has(x.id) && ok(x)); cur.push(...n); return n.length; };
@@ -2251,6 +2278,15 @@
   }
   const bkWhen = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   function bkUi() {
+    if (SRV) {
+      const g = srv.git || {}, h = srv.ha || {};
+      $('bkBtn').textContent = '백업'; $('bkNow').hidden = true; $('ghForm').hidden = true; $('bkFile').checked = !!bk.file;
+      $('bkMsg').classList.toggle('err', srv.state !== 'ok' || g.ok === false);
+      $('bkMsg').textContent = bkHint || (srv.state !== 'ok' ? '지금은 맥에 닿지 않아요. 고친 내용은 이 기기에 두었다가 다시 닿으면 자동으로 올려요.'
+        : `고칠 때마다 맥에 저장돼요. 깃 백업: ${g.okAt ? bkWhen(g.okAt) : '아직 없음'}${g.ok === false ? ' (지금은 안 됨)' : ''}` + (h.on ? ` · 가정 달력: ${h.state === 'ok' ? bkWhen(h.last) + ' 맞춤' : '연결 안 됨'}` : ''));
+      $('bkWarn').textContent = '크롬 데이터를 지워도 맥에 있는 내용은 그대로예요. 암호만 다시 넣으면 돼요.';
+      return;
+    }
     const parts = [haOn() && (bkErr || !bk.at ? `집 서버: ${bkErr || '아직 백업 전'}` : `집 서버 ${bkWhen(bk.at)}`), gh.token && (ghErr || !gh.at ? `깃: ${ghErr || '아직 백업 전'}` : `깃 ${bkWhen(gh.at)}`)].filter(Boolean);
     const good = (haOn() && bk.at && !bkErr) || (gh.token && gh.at && !ghErr), bad = (haOn() && bkErr) || (gh.token && ghErr);
     $('bkBtn').textContent = bad ? '백업 확인' : good ? '백업 ✓' : '백업';
@@ -2334,7 +2370,87 @@
   document.addEventListener('visibilitychange', bkBack); addEventListener('online', bkBack);
   setInterval(bkBack, 5 * 60 * 1000);
   bkReady = true; bkUi();
-  setTimeout(async () => { await bkOffer(); bkBack(); }, 1500);
+  // ---------- 맥 서버와 맞추기 ----------
+  // 마지막으로 맞춘 모습(base)과 견주어 고친 것·지운 것만 보내고, 서버 내용을 받아 합침.
+  // base 는 이 기기의 내용과 함께 있어야만 씀: 비어 있는 기기가 '모두 지웠다'고 알리는 일이 없게
+  let srvBase = null, srvBusy = false, srvAgain = false, srvT = 0, srvAt = 0, memoLate = false;
+  const srvKinds = ['items', 'events', 'memos'], srvList = k => (k === 'items' ? items : k === 'events' ? events : memos);
+  const srvSnap = () => { const o = { apps: JSON.stringify(apps.map(a => (CAT[a.id] ? { id: a.id } : a))) }; srvKinds.forEach(k => { o[k] = {}; srvList(k).forEach(x => { if (x.id == null) x.id = newId(); o[k][x.id] = JSON.stringify(x); }); }); return o; };
+  const srvLoadBase = () => { try { srvBase = localStorage.getItem(KEY) != null ? JSON.parse(localStorage.getItem(KEY + '-base')) : null; } catch (e) { srvBase = null; } };
+  const srvDiff = (a, b) => {   // a 에서 b 로 바뀐 것
+    const ch = {};
+    srvKinds.forEach(k => {
+      const A = (a && a[k]) || {}, up = Object.keys(b[k]).filter(i => A[i] !== b[k][i]).map(i => JSON.parse(b[k][i])), del = Object.keys(A).filter(i => !(i in b[k]));
+      if (up.length || del.length) ch[k] = { up, del };
+    });
+    if (a && a.apps !== b.apps) ch.apps = JSON.parse(b.apps);
+    return ch;
+  };
+  async function srvCall(path, body) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try {
+      const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body), cache: 'no-store', signal: c.signal });
+      if (!res.ok) throw Object.assign(new Error('http'), { status: res.status });
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+  function srvSoon() { clearTimeout(srvT); srvT = setTimeout(srvSync, 500); }
+  const keep = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} };
+  async function srvSync() {
+    if (!SRV) return; if (srvBusy) { srvAgain = true; return; }
+    if (drag && drag.on) { srvSoon(); return; }   // 끌어서 옮기는 중에는 기다림
+    srvBusy = true; srvAgain = false; srvAt = Date.now();
+    const sent = srvSnap();
+    try {
+      const ans = await srvCall('/api/sync', { rev: (srvBase && srvBase.rev) || 0, ch: srvDiff(srvBase, sent) });
+      srv.git = ans.git; srv.ha = ans.ha;
+      if (ans.doc) {
+        const now = srvSnap(), late = srvDiff(sent, now), d = ans.doc, base = { rev: ans.rev, apps: d.apps ? JSON.stringify(d.apps) : sent.apps }; let ch = false;
+        srvKinds.forEach(k => {
+          base[k] = {}; d[k].forEach(x => { base[k][x.id] = JSON.stringify(x); });
+          const want = { ...base[k] }, L = late[k] || {};   // 주고받는 사이에 이 기기에서 고친 것은 살림
+          (L.up || []).forEach(x => { want[x.id] = JSON.stringify(x); }); (L.del || []).forEach(i => delete want[i]);
+          let hit = false; const list = srvList(k), have = new Set();
+          const next = list.filter(x => {
+            const w = want[x.id]; have.add(String(x.id)); if (w === undefined) { hit = true; return false; }
+            if (w !== now[k][x.id]) { hit = true; Object.keys(x).forEach(p => delete x[p]); Object.assign(x, JSON.parse(w)); }   // 같은 물건을 그대로 고쳐서 열어 둔 창이 끊기지 않게
+            return true;
+          });
+          Object.keys(want).forEach(i => { if (!have.has(i)) { hit = true; next.push(JSON.parse(want[i])); } });
+          if (hit) { list.splice(0, list.length, ...next); if (k === 'memos') memoLate = true; else ch = true; }
+        });
+        if (d.apps && !late.apps && JSON.stringify(d.apps) !== now.apps) { apps = d.apps.map(a => CAT[a.id] || a); renderApps(); keep('-apps', d.apps); }
+        if (!d.apps) base.apps = '';   // 서버에 아직 앱 줄이 없으면 다음에 올림
+        srvBase = base; keep('', items); keep('-events', events); keep('-memos', memos); keep('-base', base);
+        if (ch) render(); srvMemos();
+        if (Object.keys(srvDiff(srvBase, srvSnap())).length) srvAgain = true;
+      }
+      srv.state = 'ok'; lastSaved = Date.now(); try { localStorage.setItem(KEY + '-saved', lastSaved); } catch (e) {}
+    } catch (x) {
+      srv.state = x.status === 401 ? 'login' : 'off';
+      if (srv.state === 'login' && !$('loginDlg').open) { $('loginDlg').showModal(); $('loginCode').focus(); }
+    }
+    srvBusy = false; srvUi(); bkUi();
+    if (srvAgain && srv.state === 'ok') srvSoon();
+  }
+  function srvMemos() { if (memoLate && !(document.activeElement && document.activeElement.classList.contains('mtext')) && !boardIn.querySelector('.moving')) { memoLate = false; renderMemos(); } }   // 메모를 쓰는 중이면 다 쓴 뒤에 다시 그림
+  $('loginDlg').addEventListener('cancel', e => e.preventDefault());
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault(); const code = $('loginCode').value.trim(); if (!code) return;
+    $('loginGo').disabled = true; $('loginMsg').textContent = '';
+    try { await srvCall('/api/login', { code }); $('loginCode').value = ''; $('loginDlg').close(); srvSync(); }
+    catch (x) { $('loginMsg').textContent = x.status === 403 ? '암호가 달라요.' : x.status === 429 ? '여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.' : '맥에 닿지 않아요. 잠시 뒤 다시 해 주세요.'; }
+    $('loginGo').disabled = false;
+  };
+  if (SRV) {
+    srvLoadBase(); srvReady = true; srvSync();
+    const back = () => { if (!document.hidden && Date.now() - srvAt > 2000) srvSync(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (srvT) srvSync(); } else back(); });   // 앱을 내릴 때 남은 것을 바로 보냄
+    ['focus', 'pageshow', 'online'].forEach(t => addEventListener(t, back)); setInterval(back, 15000);
+    boardIn.addEventListener('focusout', () => setTimeout(srvMemos, 200));
+    addEventListener('storage', e => { if (e.key === KEY + '-base') srvLoadBase(); });
+  }
+  if (!SRV) setTimeout(async () => { await bkOffer(); bkBack(); }, 1500);
   // 같은 앱을 창 두 개로 열었을 때, 한쪽에서 고친 내용을 다른 쪽이 옛 내용으로 덮지 않게 바로 받아 옴
   addEventListener('storage', e => {
     if (!e.newValue) return;
@@ -2352,7 +2468,8 @@
       const list = Array.isArray(data) ? data : data.items;   // 예전 백업(목록만)도 읽음
       if (!Array.isArray(list)) throw 0;
       const evs = Array.isArray(data.events) ? data.events.filter(e => e && e.start && e.end) : null;   // 일정이 없는 예전 백업이면 일정은 그대로 둠
-      if (bkEmpty() || confirm(`할 일 ${list.length}개${evs ? `, 일정 ${evs.length}개` : ''}로 현재 내용을 바꿀까요?`)) {
+      if (SRV) { toast(bkMerge({ ...data, items: list })); bkDlg.close(); }   // 맥에 있는 것은 두고 합침
+      else if (bkEmpty() || confirm(`할 일 ${list.length}개${evs ? `, 일정 ${evs.length}개` : ''}로 현재 내용을 바꿀까요?`)) {
         items = list; normCat(items);
         if (evs) { events = evs; normCat(events); saveEv(); }
         if (Array.isArray(data.memos)) { memos = data.memos.filter(m => m && m.w && m.h); saveMemos(); renderMemos(); }
