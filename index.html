@@ -642,6 +642,17 @@
   #listLong li:not(.wait)+li.wait::before{left:13px;background:#C9BDA4}
   .card.tight li{padding-top:2px;padding-bottom:2px}
   .card.tight .ico{height:27px}
+  /* 백업 */
+  .bklist{max-height:30vh;overflow-y:auto;font-size:13px;color:var(--muted)}
+  .bkrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+  .bkrow:first-child{border-top:none}
+  .bkrow div{flex:1;min-width:0}
+  .ghrow{display:flex;gap:8px;align-items:center}
+  .ghrow[hidden]{display:none}
+  .ghrow .hain{flex:1;min-width:0}
+  .bkrow b{display:block;font-weight:500;color:var(--text)}
+  .bkrow small{font-size:11px}
+  .field>label.bkauto{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:0;color:var(--text)}
   /* [대괄호] 자동 완성 */
   .titlewrap{position:relative}
   .ghost{position:absolute;left:0;top:0;right:0;font-size:17px;padding:2px 0 10px;white-space:pre;overflow:hidden;pointer-events:none;line-height:normal}
@@ -703,10 +714,9 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v29</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v30</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
-    <button class="linkbtn" id="exportBtn">백업 저장</button>
-    <button class="linkbtn" id="importBtn">백업 불러오기</button>
+    <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
   </footer>
 </div>
@@ -770,6 +780,22 @@
 <dialog id="memoDlg">
   <div class="memohead"><h3>메모</h3><button type="button" class="btn primary" id="memoAdd">＋ 메모 붙이기</button><button type="button" class="btn" id="memoClose">닫기</button></div>
   <div class="board" id="board"><div class="boardin" id="boardIn"><div class="memoempty" id="memoEmpty">"＋ 메모 붙이기"를 누르거나 빈 곳을 두 번 눌러<br>메모를 붙여요</div></div></div>
+</dialog>
+
+<dialog id="bkDlg">
+  <div class="dlg" style="--kc:var(--text)">
+    <div class="dhead"><h3>백업</h3></div>
+    <p class="hahelp" id="bkMsg"></p>
+    <div class="field"><label>되살리기<button type="button" class="linkbtn" id="bkNow">지금 백업</button></label><div class="bklist" id="bkList"></div></div>
+    <form class="field" id="ghForm" autocomplete="off"><label>깃 (GitHub 비공개 저장소)<button type="button" class="linkbtn" id="ghOff">연결 끊기</button></label>
+      <div class="ghrow"><input class="hain" type="password" id="ghTok" placeholder="깃 열쇠 붙여 넣기" autocomplete="off"><button type="submit" class="chip" id="ghGo">연결</button></div>
+      <p class="hahelp" id="ghMsg"></p></form>
+    <div class="field"><label>이 기기의 파일</label>
+      <label class="bkauto"><input type="checkbox" id="bkFile"> 하루에 한 번 다운로드 폴더에 자동 저장</label>
+      <div class="chips"><button type="button" class="chip" id="exportBtn">파일로 저장</button><button type="button" class="chip" id="importBtn">파일 불러오기</button></div></div>
+    <p class="hahelp">크롬에서 '쿠키 및 사이트 데이터'를 지우면 이 앱의 내용도 지워져요. 그때는 가정 달력이나 깃을 다시 연결하거나 파일을 불러와서 되살려요.</p>
+    <div class="actions"><span class="sp"></span><button type="button" class="btn" id="bkClose">닫기</button></div>
+  </div>
 </dialog>
 
 <dialog id="haDlg">
@@ -1853,6 +1879,7 @@
 
   // ---------- 저장 표시 ----------
   let lastSaved = 0, svT;
+  var bkReady = false;   // 백업 준비가 끝난 뒤부터 고칠 때마다 백업 (var: 준비 전에 불려도 괜찮게)
   try { lastSaved = +localStorage.getItem(KEY + '-saved') || 0; } catch (e) {}
   const fmtSaved = t => {
     const d = new Date(t), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -1864,6 +1891,7 @@
     try { localStorage.setItem(KEY + '-saved', lastSaved); } catch (e) {}
     $('sv').classList.add('on'); $('svText').textContent = '저장 중…';
     clearTimeout(svT); svT = setTimeout(showSaved, 1300);
+    if (bkReady) bkSoon();
   }
   showSaved();
 
@@ -2035,7 +2063,7 @@
     ha.url = url; ha.token = tok; saveHa();
     haMsg('연결하는 중…'); $('haGo').disabled = true;
     haState = ''; await haSync(); $('haGo').disabled = false; $('haOff').hidden = false;
-    if (haState === 'ok') haMsg(`연결했어요 · 가정 일정 ${events.filter(x => x.ha).length}개를 맞췄어요`);
+    if (haState === 'ok') { haMsg(`연결했어요 · 가정 일정 ${events.filter(x => x.ha).length}개를 맞췄어요`); bkOffer(true).then(() => bkRun()); }
     else haMsg(haState === 'auth' ? '열쇠가 맞지 않아요. 다시 붙여 넣어 주세요.' : '우리집 달력에 닿지 않아요. 주소, Tailscale, 홈어시스턴트의 CORS 허용 주소를 확인해 주세요.', 1);
   };
   haUi();
@@ -2128,11 +2156,194 @@
   memoDlg.addEventListener('click', e => { if (e.target === memoDlg) memoDlg.close(); });   // 바깥을 누르면 닫힘
 
   // ---------- 백업 ----------
-  $('exportBtn').onclick = () => {
-    const blob = new Blob([JSON.stringify({ items, events, apps, memos }, null, 2)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `todo-backup-${ymd(new Date())}.json` });
-    a.click(); URL.revokeObjectURL(a.href);
+  // 고칠 때마다 우리집 서버(홈어시스턴트)에 사본을 둠: 기기마다 요일별 7칸이라 지난 7일 치가 남음.
+  // 하루에 한 번은 이 기기의 다운로드 폴더에도 파일로 저장. 열쇠(토큰)는 어느 쪽에도 넣지 않음.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 저장 공간이 모자랄 때 브라우저가 스스로 지우지 않게
+  let bk = {}, bkBusy = false, bkT = 0, bkErr = '', bkAsked = false, bkHint = '';
+  try { bk = JSON.parse(localStorage.getItem(KEY + '-bk')) || {}; } catch (e) {}
+  const saveBk = () => { try { localStorage.setItem(KEY + '-bk', JSON.stringify(bk)); } catch (e) {} };
+  if (!bk.dev) { bk.dev = newId(); bk.file = /Android/i.test(navigator.userAgent) || isAndroid; saveBk(); }
+  const bkData = () => ({ items, events, apps, memos });
+  const bkSig = () => { const t = JSON.stringify(bkData()); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) | 0; return t.length + '.' + h; };
+  const bkEmpty = () => !items.length && !memos.length && !events.some(e => !e.ha);   // 빈 상태는 백업하지 않음 (좋은 백업을 덮지 않게)
+  const bkCall = (sock, m) => Promise.race([sock.call(m), new Promise((_, j) => setTimeout(() => j(new Error('net')), 15000))]);
+  const bkGet = async (sock, key) => ((await bkCall(sock, { type: 'frontend/get_user_data', key })) || {}).value;
+  const bkSet = (sock, key, value) => bkCall(sock, { type: 'frontend/set_user_data', key, value });
+  function bkSoon() { clearTimeout(bkT); bkT = setTimeout(() => { bkRun(); ghRun(); }, 4000); bkArmFile(); }
+  // 깃 백업: 비공개 저장소에 기기마다 파일 하나. 고친 기록이 커밋으로 모두 남음. 열쇠는 이 기기에만 저장
+  const GH = 'https://api.github.com', GH_REPO = '/repos/WS-Lee/todo-backup';
+  let gh = {}, ghBusy = false, ghErr = '';
+  try { gh = JSON.parse(localStorage.getItem(KEY + '-gh')) || {}; } catch (e) {}
+  const saveGh = () => { try { localStorage.setItem(KEY + '-gh', JSON.stringify(gh)); } catch (e) {} };
+  async function ghCall(path, opt = {}, raw) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try {
+      const res = await fetch(GH + GH_REPO + path, { ...opt, cache: 'no-store', signal: c.signal, headers: { Authorization: 'Bearer ' + gh.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } });
+      if (!res.ok) throw Object.assign(new Error(res.status === 401 || res.status === 403 ? 'auth' : 'http'), { status: res.status });
+      return await res.json();
+    } finally { clearTimeout(t); }
+  }
+  const b64 = t => { let o = ''; new TextEncoder().encode(t).forEach(c => { o += String.fromCharCode(c); }); return btoa(o); };
+  async function ghRun(force) {
+    if (!gh.token || ghBusy || bkEmpty()) return false;
+    const sig = bkSig(); if (!force && (sig === gh.sig || Date.now() - (gh.at || 0) < 120000)) return true;   // 2분에 한 번까지만 (남은 것은 다음 확인 때)
+    ghBusy = true; let ok = false;
+    try {
+      const d = bkData(), path = `/contents/${bk.dev}.json`; let sha;
+      try { sha = (await ghCall(path)).sha; } catch (x) { if (x.status !== 404) throw x; }
+      await ghCall(path, { method: 'PUT', body: JSON.stringify({ message: `할 일 ${d.items.length} · 일정 ${d.events.length} · 메모 ${d.memos.length}\n\n${bk.dev}`, content: b64(JSON.stringify(d, null, 1)), sha }) });
+      gh.sig = sig; gh.at = Date.now(); ghErr = ''; ok = true; saveGh();
+    } catch (x) { ghErr = x.message === 'auth' ? '깃 열쇠가 맞지 않거나 기한이 지났어요' : '깃에 닿지 않아요'; }
+    ghBusy = false; bkUi(); return ok;
+  }
+  async function ghFind() {   // 날마다 마지막 커밋 하나씩
+    const seenD = new Set(), out = [];
+    for (const c of await ghCall('/commits?per_page=100')) {
+      const m = /^(할 일 \d+ · 일정 \d+ · 메모 \d+)\n\n(\w+)$/.exec(c.commit.message); if (!m) continue;
+      const at = +new Date(c.commit.committer.date), k = ymd(new Date(at)) + m[2]; if (seenD.has(k)) continue; seenD.add(k);
+      out.push({ at, dev: m[2], n: m[1], src: '깃', load: () => ghCall(`/contents/${m[2]}.json?ref=${c.sha}`, {}, true) });
+    }
+    return out;
+  }
+  async function bkRun(force) {
+    if (!haOn() || bkBusy || bkEmpty()) { bkUi(); return false; }
+    const sig = bkSig(); if (!force && sig === bk.sig) { bkUi(); return true; }
+    bkBusy = true; let sock = null, ok = false;
+    try {
+      sock = await haSocket();
+      const at = Date.now(), slot = new Date().getDay(), ix = 'todo-dex-i-' + bk.dev;
+      const devs = (await bkGet(sock, 'todo-dex-devs')) || [];
+      if (!devs.includes(bk.dev)) await bkSet(sock, 'todo-dex-devs', [...devs, bk.dev]);
+      const idx = (await bkGet(sock, ix)) || {}, data = bkData();
+      await bkSet(sock, `todo-dex-${bk.dev}-${slot}`, { at, ...data });
+      await bkSet(sock, ix, { ...idx, [slot]: { at, i: data.items.length, e: data.events.length, m: data.memos.length } });
+      bk.sig = sig; bk.at = at; bkErr = ''; ok = true; saveBk();
+    } catch (x) { bkErr = x.message === 'auth' ? '열쇠가 맞지 않아요' : '우리집 서버에 닿지 않아요 (Tailscale 확인)'; }
+    if (sock) sock.close();
+    bkBusy = false; bkUi();
+    if (ok && bkSig() !== bk.sig) bkSoon();   // 올리는 동안 또 고쳤으면 다시
+    return ok;
+  }
+  async function haFind() {
+    const sock = await haSocket(), out = [];
+    try {
+      for (const dev of (await bkGet(sock, 'todo-dex-devs')) || [])
+        for (const [slot, v] of Object.entries((await bkGet(sock, 'todo-dex-i-' + dev)) || {})) out.push({ dev, at: v.at, n: `할 일 ${v.i} · 일정 ${v.e} · 메모 ${v.m}`, src: '집 서버',
+          load: async () => { const k = await haSocket(); try { return await bkGet(k, `todo-dex-${dev}-${slot}`); } finally { k.close(); } } });
+    } finally { sock.close(); }
+    return out;
+  }
+  async function bkFind() {   // 집 서버와 깃에 있는 백업 목록 (최근 것부터). 한쪽이 안 되면 되는 쪽만
+    const all = await Promise.allSettled([...(haOn() ? [haFind()] : []), ...(gh.token ? [ghFind()] : [])]);
+    if (all.length && all.every(x => x.status === 'rejected')) throw new Error('net');
+    return all.flatMap(x => x.value || []).sort((x, y) => y.at - x.at);
+  }
+  const bkOn = () => haOn() || !!gh.token;
+  // 되살리기는 합치기: 지금 있는 것은 그대로 두고, 없는 것만 넣음
+  function bkMerge(d) {
+    const fresh = bkEmpty(), add = (cur, list, ok) => { const ids = new Set(cur.map(x => x.id)), n = (Array.isArray(list) ? list : []).filter(x => x && !ids.has(x.id) && ok(x)); cur.push(...n); return n.length; };
+    const uids = new Set(events.map(e => e.ha && e.ha.uid).filter(Boolean));
+    const n = [add(items, d.items, x => x.text != null), add(events, d.events, x => x.start && x.end && !(x.ha && uids.has(x.ha.uid))), add(memos, d.memos, x => x.w && x.h)];
+    normCat(items); normCat(events);
+    if (fresh && Array.isArray(d.apps)) { apps = d.apps.map(a => CAT[a.id] || a); saveApps(); renderApps(); }
+    saveEv(); saveMemos(); renderMemos(); commit(); haSoon();
+    return `할 일 ${n[0]}개, 일정 ${n[1]}개, 메모 ${n[2]}개를 되살렸어요`;
+  }
+  const bkWhen = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  function bkUi() {
+    const parts = [haOn() && (bkErr || !bk.at ? `집 서버: ${bkErr || '아직 백업 전'}` : `집 서버 ${bkWhen(bk.at)}`), gh.token && (ghErr || !gh.at ? `깃: ${ghErr || '아직 백업 전'}` : `깃 ${bkWhen(gh.at)}`)].filter(Boolean);
+    const good = (haOn() && bk.at && !bkErr) || (gh.token && gh.at && !ghErr), bad = (haOn() && bkErr) || (gh.token && ghErr);
+    $('bkBtn').textContent = bad ? '백업 확인' : good ? '백업 ✓' : '백업';
+    $('bkBtn').title = parts.join(' / ');
+    $('bkMsg').classList.toggle('err', !!bad || !bkOn());
+    $('bkMsg').textContent = bkHint || (bkOn() ? `고칠 때마다 자동으로 백업돼요. ${parts.join(' / ')}` : "아직 자동 백업이 꺼져 있어요. 아래에서 깃을 연결하거나, '가정 달력 연결'에서 우리집 서버를 연결해 주세요.");
+    $('bkNow').hidden = !bkOn(); $('bkFile').checked = !!bk.file;
+    $('ghOff').hidden = !gh.token; $('ghForm').querySelector('.ghrow').hidden = !!gh.token && !/열쇠/.test(ghErr);
+  }
+  $('ghForm').onsubmit = async e => {
+    e.preventDefault();
+    const tok = $('ghTok').value.trim(), msg = (t, err) => { $('ghMsg').textContent = t; $('ghMsg').classList.toggle('err', !!err); };
+    if (!tok) return msg('깃 열쇠를 붙여 넣어 주세요.', 1);
+    const old = gh; gh = { token: tok }; msg('연결하는 중…'); $('ghGo').disabled = true;
+    try {
+      if (!(await ghCall('')).private) throw new Error('pub');   // 공개 저장소에는 절대 올리지 않음
+      saveGh(); ghErr = ''; $('ghTok').value = ''; msg('연결했어요');
+      if (!bkEmpty() && !(await ghRun(true))) msg('연결은 됐지만 저장하지 못했어요. 열쇠에 Contents 읽기·쓰기 권한이 있는지 확인해 주세요.', 1);
+    } catch (x) { gh = old; msg(x.message === 'pub' ? '저장소가 공개 상태라 올리지 않았어요.' : x.message === 'auth' || x.status === 404 ? '열쇠가 맞지 않거나 todo-backup 저장소 권한이 없어요.' : '깃에 닿지 않아요. 인터넷을 확인해 주세요.', 1); }
+    $('ghGo').disabled = false; bkUi(); bkShow();
   };
+  $('ghOff').onclick = () => { if (!confirm('깃 연결을 끊을까요? 이미 올라간 백업은 남아 있어요.')) return; gh = {}; ghErr = ''; saveGh(); $('ghMsg').textContent = ''; bkUi(); bkShow(); };
+  async function bkShow(list) {
+    const box = $('bkList');
+    if (!bkOn()) { box.textContent = '연결된 곳이 없어요.'; return; }
+    if (!list) { box.textContent = '불러오는 중…'; try { list = await bkFind(); } catch (x) { box.textContent = '지금은 목록을 볼 수 없어요.'; return; } }
+    if (!list.length) { box.textContent = '아직 백업이 없어요.'; return; }
+    box.replaceChildren(...list.map(v => {
+      const d = document.createElement('div'); d.className = 'bkrow';
+      d.innerHTML = `<div><b></b><small></small></div><button type="button" class="chip">되살리기</button>`;
+      d.querySelector('b').textContent = bkWhen(v.at);
+      d.querySelector('small').textContent = `${v.src} · ${v.n}` + (v.dev === bk.dev ? '' : ' · 지우기 전 또는 다른 기기');
+      d.querySelector('button').onclick = async () => {
+        if (!confirm(`${bkWhen(v.at)} 백업에서 되살릴까요?\n지금 있는 내용은 그대로 두고, 없는 것만 다시 넣어요.`)) return;
+        try { const data = await v.load(); if (!data) throw 0; const msg = bkMerge(data); bkDlg.close(); toast(msg); }
+        catch (x) { alert('백업을 가져오지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+      };
+      return d;
+    }));
+  }
+  // 앱이 비어 있거나 처음 연결한 기기인데 서버에 백업이 있으면 되살릴지 물어봄
+  async function bkOffer(linked) {
+    if (!bkOn() || bkAsked || (linked && bk.at) || (!linked && !bkEmpty())) return;
+    try {
+      const list = await bkFind(); if (!list.length || bkAsked) return;
+      bkAsked = true; haDlg.close(); if (document.querySelector('dialog[open]')) return;
+      bkHint = '저장된 백업이 있어요. 되살릴 때를 골라 주세요.'; bkUi(); bkShow(list); bkDlg.showModal();
+    } catch (x) {}
+  }
+  const bkDlg = $('bkDlg');
+  $('bkBtn').onclick = () => { bkUi(); bkShow(); bkDlg.showModal(); };
+  $('bkClose').onclick = () => bkDlg.close();
+  bkDlg.addEventListener('close', () => { bkHint = ''; });
+  bkDlg.addEventListener('click', e => { if (e.target === bkDlg) bkDlg.close(); });
+  $('bkNow').onclick = async () => {
+    if (bkEmpty()) { toast('백업할 내용이 없어요'); return; }
+    const res = await Promise.all([haOn() && bkRun(true), gh.token && ghRun(true)]), n = res.filter(Boolean).length;
+    toast(!n ? '백업하지 못했어요' : n < haOn() + !!gh.token ? '한쪽만 백업했어요' : '백업했어요'); if (n) bkShow();
+  };
+  // 파일 백업
+  function bkSaveFile() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(bkData(), null, 2)], { type: 'application/json' }));
+    Object.assign(document.createElement('a'), { href: url, download: `todo-backup-${ymd(new Date())}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    bk.fDay = ymd(new Date()); bk.fSig = bkSig(); saveBk();
+  }
+  // 자동 저장은 화면을 누르는 순간에 함께 함 (누르지 않았는데 내려받으면 크롬이 막거나 물어봄)
+  let bkArmed = false;
+  const bkFileDue = () => bk.file && !bkEmpty() && bk.fDay !== ymd(new Date()) && bk.fSig !== bkSig();
+  function bkArmFile() {
+    if (bkArmed || !bkFileDue()) return;
+    bkArmed = true;
+    document.addEventListener('click', () => setTimeout(() => {
+      bkArmed = false; if (!bkFileDue()) return;
+      bkSaveFile(); toast('오늘의 백업 파일을 저장했어요');
+    }, 300), { once: true, capture: true });
+  }
+  $('bkFile').onchange = e => { bk.file = e.target.checked; saveBk(); bkArmFile(); };
+  $('exportBtn').onclick = bkSaveFile;
+  const bkBack = () => { if (!document.hidden) { bkRun(); ghRun(); bkArmFile(); } };
+  document.addEventListener('visibilitychange', bkBack); addEventListener('online', bkBack);
+  setInterval(bkBack, 5 * 60 * 1000);
+  bkReady = true; bkUi();
+  setTimeout(async () => { await bkOffer(); bkBack(); }, 1500);
+  // 같은 앱을 창 두 개로 열었을 때, 한쪽에서 고친 내용을 다른 쪽이 옛 내용으로 덮지 않게 바로 받아 옴
+  addEventListener('storage', e => {
+    if (!e.newValue) return;
+    try {
+      if (e.key === KEY) { items = JSON.parse(e.newValue); normCat(items); render(); }
+      else if (e.key === KEY + '-events') { events = JSON.parse(e.newValue); normCat(events); render(); }
+      else if (e.key === KEY + '-memos') { memos = JSON.parse(e.newValue); renderMemos(); }
+    } catch (x) {}
+  });
   $('importBtn').onclick = () => $('importFile').click();
   $('importFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -2141,12 +2352,12 @@
       const list = Array.isArray(data) ? data : data.items;   // 예전 백업(목록만)도 읽음
       if (!Array.isArray(list)) throw 0;
       const evs = Array.isArray(data.events) ? data.events.filter(e => e && e.start && e.end) : null;   // 일정이 없는 예전 백업이면 일정은 그대로 둠
-      if (confirm(`할 일 ${list.length}개${evs ? `, 일정 ${evs.length}개` : ''}로 현재 내용을 바꿀까요?`)) {
+      if (bkEmpty() || confirm(`할 일 ${list.length}개${evs ? `, 일정 ${evs.length}개` : ''}로 현재 내용을 바꿀까요?`)) {
         items = list; normCat(items);
         if (evs) { events = evs; normCat(events); saveEv(); }
         if (Array.isArray(data.memos)) { memos = data.memos.filter(m => m && m.w && m.h); saveMemos(); renderMemos(); }
         if (Array.isArray(data.apps)) { apps = data.apps.map(a => CAT[a.id] || a); saveApps(); renderApps(); }
-        commit();
+        commit(); haSoon(); bkDlg.close(); toast(`할 일 ${list.length}개를 불러왔어요`);
       }
     } catch (_) { alert('백업 파일을 읽을 수 없어요.'); }
     e.target.value = '';
