@@ -163,6 +163,7 @@
   .btn{border:none;border-radius:999px;padding:9px 20px;font-size:14px;background:none;color:var(--muted)}
   .btn.primary{background:var(--text);color:#F6F2E8;font-weight:500;box-shadow:0 6px 16px -6px rgba(59,55,47,.5)}
   .btn.danger{color:var(--warn);padding:9px 4px}
+  .btn.copy{padding:9px 8px}
 
   @media (max-width:1040px){
     .cols{grid-template-columns:1fr 1fr}
@@ -731,7 +732,7 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v35</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v36</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -908,6 +909,7 @@
     <p class="hahint f-ev" id="haHint" hidden>가정 일정은 우리집 달력(일반)에도 올라가요</p>
     <div class="actions">
       <button type="button" class="btn danger" id="fDelete">삭제</button>
+      <button type="button" class="btn copy" id="fCopy">복사</button>
       <span class="sp"></span>
       <button type="button" class="btn" id="fCancel">취소</button>
       <button type="submit" class="btn primary" id="fSubmit">만들기</button>
@@ -1168,7 +1170,7 @@
     $('fMailDate').value = it?.mail?.date || '';
     $('customDate').value = st.due || '';
     $('fSubmit').textContent = it ? '저장' : '만들기';
-    $('fDelete').hidden = !it;
+    $('fDelete').hidden = $('fCopy').hidden = !it;
     syncDlg(); syncGhost();
     dlg.showModal();
     if (!it) $('fText').focus(); else $('fText').blur();
@@ -1177,6 +1179,14 @@
   $('fCancel').onclick = closeDlg;
   dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); }); // 바깥 누르면 닫기
   $('fMailDate').onfocus = () => { if (!$('fMailDate').value && $('fFrom').value.trim()) $('fMailDate').value = ymd(new Date()); };
+  // 복사: 지금 창의 내용을 그대로 둔 채 '만들기' 창으로 바꿈 (고쳐서 만들면 새로 생기고, 원래 것은 그대로)
+  $('fCopy').onclick = () => {
+    st.editing = null; st.occ = null;
+    $('fDelete').hidden = $('fCopy').hidden = true;
+    $('fSubmit').textContent = '만들기';
+    syncDlg(); syncGhost();
+    $('fText').focus(); $('fText').setSelectionRange($('fText').value.length, $('fText').value.length);
+  };
   $('fDelete').onclick = () => {
     if (!st.editing) return;
     if (st.kind === 'ev') {
