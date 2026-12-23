@@ -675,6 +675,20 @@
   li:not(.evrow) .txt{flex:none;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
   li:not(.evrow) .sub{flex:none;max-width:100%;margin-top:0;flex-wrap:nowrap;gap:6px}
   li:not(.evrow) .sub:empty{display:none}
+  /* v37: 분류는 색 점 + 옅은 글자, 날짜는 오른쪽 끝에 상자 없이 */
+  li:not(.evrow) .sub .ctag{background:none;padding:0;color:var(--muted);font-weight:400}
+  li:not(.evrow) .sub .ctag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--work);opacity:.6}
+  li:not(.evrow) .sub .ctag.home::before{background:var(--home)}
+  li:not(.evrow) .sub .ctag.family::before{background:var(--family)}
+  li:not(.evrow) .sub .ctag.etc::before{background:var(--etc)}
+  li .when{flex:none;min-width:40px;text-align:right;white-space:nowrap;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  li .when.soon{color:#9A7A40;font-weight:500}
+  li .when.over{color:var(--warn)}
+  /* '보기': 제목과 날짜만 한 줄로 */
+  #oneBtn{letter-spacing:0;padding:2px 6px}
+  #oneBtn[aria-pressed="true"]{color:var(--text);font-weight:600}
+  #listView.one li:not(.evrow) .sub{display:none}
+  #listView.one li:not(.evrow) .txt{display:block;white-space:nowrap;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -695,7 +709,7 @@
 
   <div class="main" id="main">
   <div class="cols" id="listView">
-    <section class="sec tdsec"><h2><span>할 일<span class="n" id="nTodo"></span></span></h2><ul class="card" id="listTodo"></ul></section>
+    <section class="sec tdsec"><h2><span>할 일<span class="n" id="nTodo"></span></span><button class="linkbtn" id="oneBtn" type="button" title="한 줄 / 두 줄로 보기" aria-pressed="false">보기</button></h2><ul class="card" id="listTodo"></ul></section>
     <section class="sec tdsec"><h2><span>장기 과제<span class="n" id="nLong"></span></span></h2><ul class="card" id="listLong"></ul></section>
     <section class="sec tdsec donecol" id="doneSec">
       <h2><button class="toggle" id="doneToggle">완료<span class="n" id="nDone"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="linkbtn" id="clearDone">비우기</button></h2>
@@ -732,7 +746,7 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v36</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v37</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -1295,14 +1309,12 @@
     li.innerHTML = `
       <button class="chk" title="${it.done ? '완료 취소' : waiting ? '대기 중 · 누르면 완료, 꾹 누르면 대기 풀기' : '누르면 완료, 꾹 누르면 대기 중'}">${waiting ? ICON.wait : ICON.check}</button>
       <div class="body"><div class="txt"></div><div class="sub"></div></div>
+      ${it.due && !it.done ? `<span class="when ${dueClass(it.due)}">${dueLabel(it.due)}</span>` : ''}
       ${it.done ? '' : `<button class="ico ${it.star ? 'on' : ''}" title="중요">${ICON.star(it.star)}</button>`}`;
     li.querySelector('.txt').textContent = it.text;
     li.querySelector('.body').title = it.text;
     const sub = li.querySelector('.sub');
     if (filter !== 'work') sub.append(catTag(it, commit));
-    if (it.due && !it.done) {
-      const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
-    }
     if (it.mail) { const m = document.createElement('span'); m.textContent = mailText(it.mail); sub.append(m); }
     const chk = li.querySelector('.chk');
     chk.onclick = () => {
@@ -1482,6 +1494,24 @@
     [todo, long].forEach((u, i) => { u.scrollTop = keep[i]; });
   }
   function commit() { save(); render(); }
+
+  // '보기': 한 줄 ↔ 두 줄. 줄 높이가 부드럽게 줄고 늘어남
+  function setOne(on) { $('listView').classList.toggle('one', on); $('oneBtn').setAttribute('aria-pressed', on); }
+  try { setOne(localStorage.getItem(KEY + '-one') === '1'); } catch (e) {}
+  $('oneBtn').onclick = () => {
+    const on = !$('listView').classList.contains('one'), els = [...$('listView').querySelectorAll('.tdsec .card, .tdsec li, #listDone li')];
+    const before = els.map(el => el.offsetHeight);
+    setOne(on); capLists();
+    try { localStorage.setItem(KEY + '-one', on ? '1' : '0'); } catch (e) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ease = { duration: 300, easing: 'cubic-bezier(.3,.7,.2,1)' };
+    els.map(el => el.offsetHeight).forEach((h, i) => {
+      const el = els[i]; if (!el.animate || !before[i] || h === before[i]) return;
+      const frame = v => ({ height: v + 'px', minHeight: v + 'px', maxHeight: v + 'px', overflow: 'hidden' });
+      el.animate([frame(before[i]), frame(h)], ease);
+    });
+    if (!on) $('listView').querySelectorAll('li:not(.evrow) .sub').forEach(s => s.animate && s.animate([{ opacity: 0 }, { opacity: 1 }], ease));
+  };
 
   // ---------- 공휴일 (한국, 관공서의 공휴일에 관한 규정 기준) ----------
   // 음력 공휴일: [설날, 부처님오신날, 추석] (양력 날짜)
