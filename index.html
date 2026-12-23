@@ -574,6 +574,12 @@
     li.evrow{padding-right:12px}
     li.evrow .body{padding:6px 0}
   }
+  /* v32: 예전 주소(맥에 저장되지 않는 사본)에서만 보이는 경고 */
+  .oldbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 10px;padding:11px 14px;border:1.5px solid var(--red);border-radius:14px;background:rgba(252,250,245,.95);color:var(--text);font-size:13px;line-height:1.5}
+  .oldbar[hidden]{display:none}
+  .oldbar b{flex-basis:100%;color:var(--red);font-weight:600}
+  .oldbar span{flex:1 1 220px}
+  .oldbar button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--text);font:inherit;font-size:12.5px;padding:6px 12px}
   /* 업데이트 알림: 위에서 조용히 내려옴 */
   .upd{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;z-index:30;max-width:calc(100vw - 20px);transform:translate(-50%,calc(-100% - 40px));transition:transform .7s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:9px 16px 9px 13px;background:rgba(252,250,245,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--text);font-size:12.5px;white-space:nowrap;box-shadow:0 12px 30px -12px rgba(60,48,24,.4),0 0 0 1px var(--line)}
   .upd.show{transform:translate(-50%,0)}
@@ -667,6 +673,11 @@
 </head>
 <body>
 <div class="wrap">
+  <div class="oldbar" id="oldBar" role="alert" hidden>
+    <b>예전 주소예요. 여기 적은 것은 맥에 저장되지 않아요.</b>
+    <span>새 주소(끝이 :10000)에서 써 주세요. 여기 남은 내용은 파일로 저장한 뒤, 새 앱의 '백업 → 파일 불러오기'로 옮기세요.</span>
+    <button type="button" id="oldSave">내용 파일로 저장</button>
+  </div>
   <header class="hero">
     <div>
       <div class="day" id="heroDay"></div>
@@ -715,7 +726,7 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v31</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v32</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -2366,6 +2377,7 @@
   }
   $('bkFile').onchange = e => { bk.file = e.target.checked; saveBk(); bkArmFile(); };
   $('exportBtn').onclick = bkSaveFile;
+  if (!SRV) { $('oldBar').hidden = false; $('oldSave').onclick = () => { bkSaveFile(); toast('백업 파일을 저장했어요'); }; }
   const bkBack = () => { if (!document.hidden) { bkRun(); ghRun(); bkArmFile(); } };
   document.addEventListener('visibilitychange', bkBack); addEventListener('online', bkBack);
   setInterval(bkBack, 5 * 60 * 1000);
