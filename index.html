@@ -367,6 +367,7 @@
     li.pri::after{top:8px;bottom:8px}
     .body{display:flex;align-items:center;gap:8px}
     .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    li:not(.evrow) .txt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
     .sub{flex:0 1 auto;min-width:0;max-width:42%;margin-top:0;flex-wrap:nowrap;gap:6px}
     .sub>span{white-space:nowrap}
     .sub>span:not(.pill){overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -440,6 +441,7 @@
     .chk{width:20px;height:20px}
     .body{display:flex;align-items:center;gap:8px}
     .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    li:not(.evrow) .txt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}
     .sub{flex:0 1 auto;min-width:0;max-width:45%;margin-top:0;flex-wrap:nowrap;gap:6px;font-size:11.5px}
     .sub>span{white-space:nowrap}
     .sub>span:not(.pill){overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -726,7 +728,7 @@
   </div>
 
   <footer>
-    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v32</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
+    <button class="ver" id="verBtn" title="새 버전 확인하고 새로고침"><span id="verNo">v33</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.2M20 4.5V11h-6.5"/></svg></button><span class="sv" id="sv" title="고칠 때마다 이 기기에 자동으로 저장돼요"><i></i><span id="svText"></span></span>
     <button class="linkbtn" id="haBtn">가정 달력 연결</button>
     <button class="linkbtn" id="bkBtn">백업</button>
     <input type="file" id="importFile" accept="application/json" hidden>
@@ -1222,7 +1224,10 @@
   $('newBtn').onclick = $('fab').onclick = () => {
     const listOn = phone.matches ? mview === 'list' : show.list;
     if (listOn && lmode === 'ev') openDlg(null, {}, 'ev');
-    else openDlg(null, phone.matches && mview === 'cal' ? { due: selDay } : {});
+    else {   // 달력에서 날짜를 골랐으면 독의 '할 일 만들기'도 그 날짜로
+      const day = phone.matches ? mview === 'cal' : show.cal && picked;
+      openDlg(null, day ? { due: selDay } : {});
+    }
   };
 
   // ---------- 목록 ----------
@@ -1285,7 +1290,7 @@
     if (it.due && !it.done) {
       const s = document.createElement('span'); s.className = 'pill ' + dueClass(it.due); s.textContent = dueLabel(it.due); sub.append(s);
     }
-    if (it.mail) { const m = document.createElement('span'); m.textContent = mailText(it.mail); sub.append(m); }
+    if (it.mail) { const m = document.createElement('span'); m.textContent = '✉'; m.title = mailText(it.mail); sub.append(m); }   // 목록에서는 표시만 (글 자리를 넓게), 내용은 눌러서 봄
     const chk = li.querySelector('.chk');
     chk.onclick = () => {
       if (Date.now() - waitAt < 450) return;   // 꾹 눌렀다 뗀 것은 완료로 치지 않음
@@ -1534,6 +1539,7 @@
   const now = new Date();
   let calY = now.getFullYear(), calM = now.getMonth();
   let selDay = ymd(now);
+  let picked = false;   // 달력에서 날짜를 눌러 고른 상태
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
   function togglePane(p) {
@@ -1629,9 +1635,9 @@
   }
   new ResizeObserver(() => fitCal()).observe($('calGrid'));
   const moveMonth = n => { const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); renderCal(); };
-  $('calPrev').onclick = () => moveMonth(-1);
-  $('calNext').onclick = () => moveMonth(1);
-  $('calToday').onclick = () => { const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); selDay = ymd(d); renderCal(); };
+  $('calPrev').onclick = () => { picked = false; moveMonth(-1); };
+  $('calNext').onclick = () => { picked = false; moveMonth(1); };
+  $('calToday').onclick = () => { const d = new Date(); calY = d.getFullYear(); calM = d.getMonth(); selDay = ymd(d); picked = false; renderCal(); };
   $('dayAdd').onclick = () => openDlg(null, { due: selDay });
   $('dayAddEv').onclick = () => openDlg(null, { start: selDay }, 'ev');
 
@@ -1715,7 +1721,7 @@
         m.textContent = [extra > 0 ? `+${extra}개 더` : '', hid ? `숨김 ${hid}` : ''].filter(Boolean).join(' · ');
         evs.append(m);
       }
-      c.onclick = () => { selDay = s; renderCal(); showDock(); hideDock(4000); };   // 날짜를 누르면 독이 잠깐 올라옴
+      c.onclick = () => { selDay = s; picked = true; renderCal(); showDock(); hideDock(4000); };   // 날짜를 누르면 독이 잠깐 올라옴
       cells.push(c);
     }
     $('calGrid').dataset.weeks = weeks;
